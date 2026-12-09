@@ -5,6 +5,10 @@
 {% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
 {% block body_class %}portal-mode{% endblock body_class %}
 
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+{% endblock extra_head %}
+
 {% block content %}
 <div class="portal-backdrop" id="portalBackdrop" onclick="togglePortalSidebar(false)"></div>
 
@@ -24,7 +28,7 @@
 
         <nav class="portal-nav">
             <button type="button" class="portal-nav-btn active" data-tab="tab-overview">
-                <span>01 / Live Overview</span>
+                <span>01 / Live Overview & Graphs</span>
                 <span class="portal-nav-count">Live</span>
             </button>
 
@@ -53,8 +57,18 @@
                 <span class="portal-nav-count" id="nav_count_submissions">{{ total_submissions }}</span>
             </button>
 
+            <button type="button" class="portal-nav-btn" data-tab="tab-early-access">
+                <span>07 / Early Access</span>
+                <span class="portal-nav-count" id="nav_count_subs">{{ total_subscriptions }}</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-chat">
+                <span>08 / Live Chat</span>
+                <span class="portal-nav-count" id="nav_count_chat">{{ chat_count }}</span>
+            </button>
+
             <button type="button" class="portal-nav-btn" data-tab="tab-messages">
-                <span>07 / Messages</span>
+                <span>09 / Messages</span>
                 <span class="portal-nav-count" id="nav_count_inquiries">{{ pending_inquiries }}</span>
             </button>
         </nav>
@@ -79,7 +93,6 @@
     <!-- MAIN WORKSPACE                                                 -->
     <!-- ============================================================== -->
     <div class="portal-main">
-        <!-- Sticky Top Bar -->
         <header class="portal-topbar">
             <div style="display: flex; align-items: center; gap: 12px;">
                 <button type="button" class="portal-mobile-toggle" onclick="togglePortalSidebar(true)">
@@ -87,10 +100,10 @@
                 </button>
                 <div>
                     <h2 id="portalPageTitle" style="font-size: clamp(20px, 2.4vw, 28px); margin: 0; line-height: 1.1;">
-                        Live Overview
+                        Live Overview & Graphs
                     </h2>
                     <span id="lastSyncedLabel" style="font-size: 11.5px; opacity: 0.6;">
-                        Auto-updating every 6 seconds
+                        Auto-updating every 5 seconds
                     </span>
                 </div>
             </div>
@@ -114,93 +127,126 @@
 
         <div class="portal-content">
             <!-- Real-Time Summary Cards -->
-            <div class="zh-grid-4" style="margin-bottom: 28px;">
+            <div class="zh-grid-4" style="margin-bottom: 24px;">
                 <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
                     <span class="zh-stat-label" style="margin: 0;">Total Users</span>
-                    <span class="zh-stat-num" id="kpi_users" style="color: var(--ink); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_users }}</span>
+                    <span class="zh-stat-num" id="kpi_users" style="color: var(--ink); margin-top: 8px; font-size: clamp(30px, 3.2vw, 44px);">{{ total_users }}</span>
                     <span style="font-size: 12px; opacity: 0.65;">Registered accounts</span>
                 </div>
 
                 <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
                     <span class="zh-stat-label" style="margin: 0;">Total Quizzes</span>
-                    <span class="zh-stat-num" id="kpi_quizzes" style="color: var(--clay); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_quizzes }}</span>
-                    <span style="font-size: 12px; opacity: 0.65;">In <span id="kpi_categories">{{ total_categories }}</span> categories</span>
-                </div>
-
-                <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
-                    <span class="zh-stat-label" style="margin: 0;">Total Questions</span>
-                    <span class="zh-stat-num" id="kpi_questions" style="color: var(--ochre); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_questions }}</span>
-                    <span style="font-size: 12px; opacity: 0.65;">Available in question bank</span>
+                    <span class="zh-stat-num" id="kpi_quizzes" style="color: var(--clay); margin-top: 8px; font-size: clamp(30px, 3.2vw, 44px);">{{ total_quizzes }}</span>
+                    <span style="font-size: 12px; opacity: 0.65;">In <span id="kpi_categories">{{ total_categories }}</span> categories (<span id="kpi_questions">{{ total_questions }}</span> Qs)</span>
                 </div>
 
                 <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
                     <span class="zh-stat-label" style="margin: 0;">Quiz Attempts</span>
-                    <span class="zh-stat-num" id="kpi_submissions" style="color: var(--olive); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_submissions }}</span>
+                    <span class="zh-stat-num" id="kpi_submissions" style="color: var(--olive); margin-top: 8px; font-size: clamp(30px, 3.2vw, 44px);">{{ total_submissions }}</span>
                     <span style="font-size: 12px; opacity: 0.65;">Completed by users</span>
                 </div>
+
+                <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
+                    <span class="zh-stat-label" style="margin: 0;">Early Access Revenue</span>
+                    <span class="zh-stat-num" style="color: var(--ochre); margin-top: 8px; font-size: clamp(30px, 3.2vw, 44px);">₹<span id="kpi_revenue">{{ early_access_revenue }}</span></span>
+                    <span style="font-size: 12px; opacity: 0.65;"><span id="kpi_subs">{{ total_subscriptions }}</span> active subscribers</span>
+                </div>
             </div>
 
             <!-- ============================================================ -->
-            <!-- TAB 1: LIVE OVERVIEW                                         -->
+            <!-- TAB 1: LIVE OVERVIEW & REAL-TIME CHARTS                      -->
             <!-- ============================================================ -->
             <div id="tab-overview" class="portal-tab-panel active">
-                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow: hidden;">
-                    <div style="padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                        <div>
-                            <h3 style="margin: 0; font-size: 22px;">Recent Quiz Activity (Live)</h3>
-                            <span style="font-size: 13px; opacity: 0.65;">Updates automatically whenever a user finishes a quiz.</span>
+                <!-- Interactive Graphs Grid -->
+                <div class="zh-grid-2" style="margin-bottom: 24px; gap: 20px;">
+                    <div class="zh-card-light" style="padding: 22px; background: #ffffff; border-radius: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px;">
+                            <h3 style="margin: 0; font-size: 20px;">Daily Quiz Activity (7 Days)</h3>
+                            <span style="font-size: 11px; opacity: 0.6; text-transform: uppercase;">Live Trend</span>
                         </div>
-                        <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="switchTab('tab-results')">
-                            View All Results →
-                        </button>
+                        <div style="position: relative; height: 240px;">
+                            <canvas id="dailyActivityChart"></canvas>
+                        </div>
                     </div>
-                    <div style="overflow-x: auto;">
-                        <table class="zh-table">
-                            <thead>
-                                <tr>
-                                    <th>User</th>
-                                    <th>Quiz Name</th>
-                                    <th>Score</th>
-                                    <th>Accuracy</th>
-                                    <th>Time Taken</th>
-                                    <th>Date</th>
-                                    <th style="text-align: right;">Answers</th>
-                                </tr>
-                            </thead>
-                            <tbody id="liveOverviewSubmissionsBody">
-                                {% for sub in submissions|slice:":8" %}
-                                <tr>
-                                    <td><strong>@{{ sub.user.username }}</strong></td>
-                                    <td>{{ sub.quiz.title }}</td>
-                                    <td><strong>{{ sub.score }} / {{ sub.total_questions }}</strong></td>
-                                    <td>
-                                        <span style="font-weight: 600; color: {% if sub.score >= 7 %}var(--olive){% elif sub.score >= 4 %}var(--ochre){% else %}var(--clay){% endif %};">
-                                            {% widthratio sub.score sub.total_questions 100 %}%
-                                        </span>
-                                    </td>
-                                    <td>{{ sub.time_taken }}</td>
-                                    <td style="font-size: 13px; opacity: 0.7;">{{ sub.completed_at|date:"M d, H:i" }}</td>
-                                    <td style="text-align: right;">
-                                        <a href="{% url 'quiz_attempt_detail' sub.id %}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">
-                                            View Answers ↗
-                                        </a>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="7" style="text-align: center; padding: 36px; opacity: 0.6;">
-                                        No quiz attempts yet.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+
+                    <div class="zh-card-light" style="padding: 22px; background: #ffffff; border-radius: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px;">
+                            <h3 style="margin: 0; font-size: 20px;">Attempts & Avg Score by Quiz</h3>
+                            <span style="font-size: 11px; opacity: 0.6; text-transform: uppercase;">Performance</span>
+                        </div>
+                        <div style="position: relative; height: 240px;">
+                            <canvas id="quizPerformanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="zh-split-grid" style="align-items: stretch; gap: 20px; margin-bottom: 24px;">
+                    <!-- Recent Quiz Activity Table -->
+                    <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 8px; overflow: hidden;">
+                        <div style="padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <div>
+                                <h3 style="margin: 0; font-size: 20px;">Recent Quiz Activity (Live)</h3>
+                                <span style="font-size: 12.5px; opacity: 0.65;">Updates automatically whenever a user finishes a quiz.</span>
+                            </div>
+                            <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="switchTab('tab-results')">
+                                View All →
+                            </button>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="zh-table">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Quiz Name</th>
+                                        <th>Score</th>
+                                        <th>Accuracy</th>
+                                        <th>Date</th>
+                                        <th style="text-align: right;">Answers</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveOverviewSubmissionsBody">
+                                    {% for sub in submissions|slice:":6" %}
+                                    <tr>
+                                        <td><strong>@{{ sub.user.username }}</strong></td>
+                                        <td>{{ sub.quiz.title }}</td>
+                                        <td><strong>{{ sub.score }} / {{ sub.total_questions }}</strong></td>
+                                        <td>
+                                            <span style="font-weight: 600; color: {% if sub.score >= 7 %}var(--olive){% elif sub.score >= 4 %}var(--ochre){% else %}var(--clay){% endif %};">
+                                                {% widthratio sub.score sub.total_questions 100 %}%
+                                            </span>
+                                        </td>
+                                        <td style="font-size: 12.5px; opacity: 0.7;">{{ sub.completed_at|date:"M d, H:i" }}</td>
+                                        <td style="text-align: right;">
+                                            <a href="{% url 'quiz_attempt_detail' sub.id %}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">
+                                                View ↗
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; padding: 36px; opacity: 0.6;">
+                                            No quiz attempts yet.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Category Doughnut Chart -->
+                    <div class="zh-card-light" style="padding: 22px; background: #ffffff; border-radius: 8px; display: flex; flex-direction: column;">
+                        <h3 style="margin: 0 0 6px; font-size: 20px;">Questions by Category</h3>
+                        <span style="font-size: 12.5px; opacity: 0.65; margin-bottom: 16px;">Distribution across subjects</span>
+                        <div style="position: relative; flex: 1; min-height: 220px;">
+                            <canvas id="categoryShareChart"></canvas>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- ============================================================ -->
-            <!-- TAB 2: MANAGE QUIZZES                                        -->
+            <!-- TAB 2: MANAGE QUIZZES (WITH PUBLISH / EARLY ACCESS TOGGLE)   -->
             <!-- ============================================================ -->
             <div id="tab-quizzes" class="portal-tab-panel">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
@@ -214,11 +260,11 @@
                     <table class="zh-table" id="quizTable">
                         <thead>
                             <tr>
-                                <th style="width: 60px;">ID</th>
+                                <th style="width: 55px;">ID</th>
                                 <th>Quiz Name</th>
                                 <th>Category</th>
+                                <th>Status & Fee</th>
                                 <th>Questions</th>
-                                <th>Created On</th>
                                 <th style="text-align: right;">Actions</th>
                             </tr>
                         </thead>
@@ -228,16 +274,32 @@
                                 <td class="zh-rank-num">#{{ quiz.id }}</td>
                                 <td>
                                     <strong style="font-size: 15px;">{{ quiz.title }}</strong>
-                                    <span style="display: block; font-size: 12.5px; opacity: 0.65; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    <span style="display: block; font-size: 12.5px; opacity: 0.65; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                         {{ quiz.description|default:"No description" }}
                                     </span>
                                 </td>
                                 <td>
                                     <span style="font-size: 12px; font-weight: 600; color: var(--clay);">{{ quiz.category.name }}</span>
                                 </td>
-                                <td><strong>{{ quiz.q_count }}</strong> questions</td>
-                                <td style="font-size: 13px; opacity: 0.75;">{{ quiz.create_at|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if quiz.is_published %}
+                                    <span style="font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(98, 104, 82, 0.14); color: var(--olive);">
+                                        Published (Free)
+                                    </span>
+                                    {% else %}
+                                    <span style="font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(141, 79, 54, 0.14); color: var(--clay);">
+                                        Early Access • ₹{{ quiz.early_access_fee }}
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td><strong>{{ quiz.q_count }}</strong> Qs</td>
                                 <td style="text-align: right; white-space: nowrap;">
+                                    <form method="POST" action="{% url 'portal_quiz_toggle_publish' quiz.id %}" style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="border-color: var(--ochre); color: #8a6423;">
+                                            {% if quiz.is_published %}Set Early Access{% else %}Publish Now{% endif %}
+                                        </button>
+                                    </form>
                                     <a href="{% url 'quiz' quiz.id %}" class="zh-btn zh-btn-outline zh-btn-sm">
                                         Preview
                                     </a>
@@ -497,7 +559,83 @@
             </div>
 
             <!-- ============================================================ -->
-            <!-- TAB 7: USER MESSAGES                                         -->
+            <!-- TAB 7: EARLY ACCESS SUBSCRIBERS                              -->
+            <!-- ============================================================ -->
+            <div id="tab-early-access" class="portal-tab-panel">
+                <div class="zh-card-light" style="padding: 20px 24px; background: #ffffff; border-radius: 6px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h3 style="margin: 0 0 4px; font-size: 22px;">Early Access Subscriptions</h3>
+                        <span style="font-size: 13px; opacity: 0.7;">Users who paid the platform fee to unlock unpublished quizzes early.</span>
+                    </div>
+                    <div style="text-align: right;">
+                        <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.6; display: block;">Total Platform Fees Collected</span>
+                        <strong style="font-family: var(--serif); font-size: 32px; color: var(--clay);">₹{{ early_access_revenue }}</strong>
+                    </div>
+                </div>
+
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
+                    <table class="zh-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>User</th>
+                                <th>Unlocked Quiz</th>
+                                <th>Fee Paid</th>
+                                <th>Status</th>
+                                <th>Subscribed At</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sub in subscriptions %}
+                            <tr>
+                                <td class="zh-rank-num">#{{ sub.id }}</td>
+                                <td><strong>@{{ sub.user.username }}</strong></td>
+                                <td>{{ sub.quiz.title }}</td>
+                                <td><strong style="color: var(--olive);">₹{{ sub.amount_paid }}</strong></td>
+                                <td><span style="font-size: 11px; font-weight: 600; color: var(--olive); text-transform: uppercase;">{{ sub.status }}</span></td>
+                                <td style="font-size: 13px; opacity: 0.7;">{{ sub.subscribed_at|date:"M d, Y • H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 40px; opacity: 0.6;">
+                                    No early access subscriptions yet. To test it, click "Set Early Access" on any quiz in the Quizzes tab!
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 8: REAL-TIME LIVE CHAT                                   -->
+            <!-- ============================================================ -->
+            <div id="tab-chat" class="portal-tab-panel">
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; height: 520px;">
+                    <div style="padding: 16px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 20px;">Live Community & Support Chat</h3>
+                            <span style="font-size: 12.5px; opacity: 0.65;">Reply to users in real time (auto-refreshes every 3 seconds).</span>
+                        </div>
+                        <span class="portal-live-pill">
+                            <span class="portal-live-dot"></span> Live Chat
+                        </span>
+                    </div>
+
+                    <div id="portalChatMessages" style="flex: 1; overflow-y: auto; padding: 18px 22px; background: var(--paper); display: flex; flex-direction: column; gap: 10px;">
+                        <div style="text-align: center; opacity: 0.6; padding: 30px 0;">Loading live chat...</div>
+                    </div>
+
+                    <form id="portalChatForm" style="display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); background: #ffffff;">
+                        {% csrf_token %}
+                        <input type="text" id="portalChatInput" placeholder="Write an admin reply..." maxlength="500" autocomplete="off" required style="flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; font-family: var(--sans); font-size: 14px; outline: none;">
+                        <button type="submit" class="zh-btn zh-btn-clay zh-btn-sm" style="padding: 0 22px;">Send Reply →</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 9: USER MESSAGES                                         -->
             <!-- ============================================================ -->
             <div id="tab-messages" class="portal-tab-panel">
                 <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
@@ -543,7 +681,7 @@
 </div>
 
 <!-- ============================================================== -->
-<!-- LIGHT MODAL: ADD QUIZ                                          -->
+<!-- LIGHT MODAL: ADD QUIZ (WITH PUBLISH / EARLY ACCESS OPTIONS)    -->
 <!-- ============================================================== -->
 <div id="quizModal" class="portal-modal-overlay">
     <div class="portal-modal-light">
@@ -566,6 +704,20 @@
                     <option value="{{ cat.id }}">{{ cat.name }}</option>
                     {% endfor %}
                 </select>
+            </div>
+
+            <div class="zh-form-row-2" style="margin-bottom: 18px;">
+                <div>
+                    <label class="zh-label" for="quizPublish">Quiz Status</label>
+                    <select name="is_published" id="quizPublish" class="zh-select">
+                        <option value="true" selected>Published (Free)</option>
+                        <option value="false">Early Access (Paid Fee)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="zh-label" for="quizFee">Early Access Fee (₹)</label>
+                    <input type="number" name="early_access_fee" id="quizFee" class="zh-input" value="99" min="0">
+                </div>
             </div>
 
             <div style="margin-bottom: 24px;">
@@ -682,12 +834,14 @@
 
 <script>
     const TAB_TITLES = {
-        'tab-overview': 'Live Overview',
+        'tab-overview': 'Live Overview & Graphs',
         'tab-quizzes': 'Manage Quizzes',
         'tab-questions': 'Manage Questions',
         'tab-categories': 'Manage Categories',
         'tab-users': 'Manage Users',
         'tab-results': 'All Quiz Results',
+        'tab-early-access': 'Early Access Subscribers',
+        'tab-chat': 'Live Support Chat',
         'tab-messages': 'User Messages',
     };
 
@@ -701,6 +855,9 @@
         if (titleEl && TAB_TITLES[targetId]) {
             titleEl.textContent = TAB_TITLES[targetId];
         }
+        if (targetId === 'tab-chat') {
+            loadPortalChat(true);
+        }
         togglePortalSidebar(false);
     }
 
@@ -709,6 +866,151 @@
         const backdrop = document.getElementById('portalBackdrop');
         if (sidebar) sidebar.classList.toggle('open', open);
         if (backdrop) backdrop.classList.toggle('open', open);
+    }
+
+    let dailyChart = null;
+    let quizChart = null;
+    let catChart = null;
+
+    function initOrUpdateCharts(charts) {
+        if (!window.Chart || !charts) return;
+
+        const fontSans = "'DM Sans', sans-serif";
+        const ctxDaily = document.getElementById('dailyActivityChart');
+        const ctxQuiz = document.getElementById('quizPerformanceChart');
+        const ctxCat = document.getElementById('categoryShareChart');
+
+        if (ctxDaily) {
+            if (!dailyChart) {
+                dailyChart = new Chart(ctxDaily, {
+                    type: 'line',
+                    data: {
+                        labels: charts.day_labels,
+                        datasets: [{
+                            label: 'Quiz Attempts',
+                            data: charts.day_counts,
+                            borderColor: '#8d4f36',
+                            backgroundColor: 'rgba(141, 79, 54, 0.14)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointBackgroundColor: '#8d4f36',
+                            pointRadius: 4,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { precision: 0, font: { family: fontSans } }, grid: { color: 'rgba(30,33,29,0.06)' } },
+                            x: { ticks: { font: { family: fontSans } }, grid: { display: false } }
+                        }
+                    }
+                });
+            } else {
+                dailyChart.data.labels = charts.day_labels;
+                dailyChart.data.datasets[0].data = charts.day_counts;
+                dailyChart.update('none');
+            }
+        }
+
+        if (ctxQuiz) {
+            if (!quizChart) {
+                quizChart = new Chart(ctxQuiz, {
+                    type: 'bar',
+                    data: {
+                        labels: charts.quiz_labels,
+                        datasets: [
+                            {
+                                label: 'Total Attempts',
+                                data: charts.quiz_attempts,
+                                backgroundColor: 'rgba(98, 104, 82, 0.85)',
+                                borderRadius: 4,
+                            },
+                            {
+                                label: 'Avg Score',
+                                data: charts.quiz_avg_scores,
+                                backgroundColor: 'rgba(210, 171, 104, 0.9)',
+                                borderRadius: 4,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { font: { family: fontSans, size: 11 } } } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { font: { family: fontSans } }, grid: { color: 'rgba(30,33,29,0.06)' } },
+                            x: { ticks: { font: { family: fontSans, size: 11 } }, grid: { display: false } }
+                        }
+                    }
+                });
+            } else {
+                quizChart.data.labels = charts.quiz_labels;
+                quizChart.data.datasets[0].data = charts.quiz_attempts;
+                quizChart.data.datasets[1].data = charts.quiz_avg_scores;
+                quizChart.update('none');
+            }
+        }
+
+        if (ctxCat) {
+            if (!catChart) {
+                catChart = new Chart(ctxCat, {
+                    type: 'doughnut',
+                    data: {
+                        labels: charts.cat_labels,
+                        datasets: [{
+                            data: charts.cat_counts,
+                            backgroundColor: ['#8d4f36', '#626852', '#d2ab68', '#a3b18a', '#c99a63'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff',
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { font: { family: fontSans, size: 12 }, padding: 14 } }
+                        }
+                    }
+                });
+            } else {
+                catChart.data.labels = charts.cat_labels;
+                catChart.data.datasets[0].data = charts.cat_counts;
+                catChart.update('none');
+            }
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function loadPortalChat(scrollBottom) {
+        const list = document.getElementById('portalChatMessages');
+        if (!list) return;
+        fetch("{% url 'chat_messages_api' %}")
+            .then(r => r.json())
+            .then(data => {
+                if (!data || !Array.isArray(data.messages)) return;
+                if (data.messages.length === 0) {
+                    list.innerHTML = '<div style="text-align:center;opacity:0.55;padding:30px 0;">No chat messages yet.</div>';
+                    return;
+                }
+                list.innerHTML = data.messages.map(m => `
+                    <div style="background:#ffffff;border:1px solid var(--line);${m.is_admin ? 'border-left:3px solid var(--clay);background:#fffaf7;' : ''}border-radius:6px;padding:10px 14px;">
+                        <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">
+                            <strong style="color:${m.is_admin ? 'var(--clay)' : 'var(--ink)'};">@${escapeHtml(m.username)}${m.is_admin ? ' (Admin)' : ''}</strong>
+                            <span style="opacity:0.55;">${escapeHtml(m.time)}</span>
+                        </div>
+                        <div style="font-size:14px;">${escapeHtml(m.message)}</div>
+                    </div>
+                `).join('');
+                if (scrollBottom) list.scrollTop = list.scrollHeight;
+            })
+            .catch(() => {});
     }
 
     (function () {
@@ -751,9 +1053,30 @@
             });
         }
 
-        // Real-Time Polling (Every 6 seconds)
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        // Admin Chat Form
+        const pChatForm = document.getElementById('portalChatForm');
+        const pChatInput = document.getElementById('portalChatInput');
+        if (pChatForm) {
+            pChatForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = pChatInput.value.trim();
+                if (!text) return;
+                const csrf = pChatForm.querySelector('input[name="csrfmiddlewaretoken"]').value;
+                const body = new URLSearchParams({ message: text, csrfmiddlewaretoken: csrf });
+                fetch("{% url 'chat_send_api' %}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString(),
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        pChatInput.value = '';
+                        loadPortalChat(true);
+                    }
+                })
+                .catch(() => {});
+            });
         }
 
         function refreshTelemetry() {
@@ -768,11 +1091,15 @@
                         'kpi_questions': m.total_questions,
                         'kpi_categories': m.total_categories,
                         'kpi_submissions': m.total_submissions,
+                        'kpi_revenue': m.early_access_revenue,
+                        'kpi_subs': m.total_subscriptions,
                         'nav_count_users': m.total_users,
                         'nav_count_quizzes': m.total_quizzes,
                         'nav_count_questions': m.total_questions,
                         'nav_count_categories': m.total_categories,
                         'nav_count_submissions': m.total_submissions,
+                        'nav_count_subs': m.total_subscriptions,
+                        'nav_count_chat': m.chat_count,
                         'nav_count_inquiries': m.pending_inquiries,
                     };
                     Object.keys(map).forEach(id => {
@@ -780,23 +1107,25 @@
                         if (el && map[id] !== undefined) el.textContent = map[id];
                     });
 
-                    // Update live overview recent attempts table
+                    if (data.charts) {
+                        initOrUpdateCharts(data.charts);
+                    }
+
                     const tbody = document.getElementById('liveOverviewSubmissionsBody');
                     if (tbody && Array.isArray(data.recent_submissions)) {
                         if (data.recent_submissions.length === 0) {
-                            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 36px; opacity: 0.6;">No quiz attempts yet.</td></tr>';
+                            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 36px; opacity: 0.6;">No quiz attempts yet.</td></tr>';
                         } else {
-                            tbody.innerHTML = data.recent_submissions.map(sub => {
+                            tbody.innerHTML = data.recent_submissions.slice(0, 6).map(sub => {
                                 const accColor = sub.accuracy >= 70 ? 'var(--olive)' : (sub.accuracy >= 40 ? 'var(--ochre)' : 'var(--clay)');
                                 return `<tr>
                                     <td><strong>@${escapeHtml(sub.username)}</strong></td>
                                     <td>${escapeHtml(sub.quiz_title)}</td>
                                     <td><strong>${sub.score} / ${sub.total_questions}</strong></td>
                                     <td><span style="font-weight: 600; color: ${accColor};">${sub.accuracy}%</span></td>
-                                    <td>${escapeHtml(sub.time_taken)}</td>
-                                    <td style="font-size: 13px; opacity: 0.7;">${escapeHtml(sub.completed_at)}</td>
+                                    <td style="font-size: 12.5px; opacity: 0.7;">${escapeHtml(sub.completed_at)}</td>
                                     <td style="text-align: right;">
-                                        <a href="/quiz/attempt/${sub.id}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">View Answers ↗</a>
+                                        <a href="/quiz/attempt/${sub.id}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">View ↗</a>
                                     </td>
                                 </tr>`;
                             }).join('');
@@ -812,7 +1141,17 @@
                 .catch(() => {});
         }
 
-        setInterval(refreshTelemetry, 6000);
+        window.addEventListener('load', () => {
+            refreshTelemetry();
+            loadPortalChat(false);
+        });
+        setInterval(refreshTelemetry, 5000);
+        setInterval(() => {
+            const chatTab = document.getElementById('tab-chat');
+            if (chatTab && chatTab.classList.contains('active')) {
+                loadPortalChat(false);
+            }
+        }, 3500);
     })();
 
     function openModal(id) {

@@ -5,11 +5,13 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Avg
+from django.db.models import Count, Avg, Sum
+from django.utils import timezone
+import datetime
 
-from quiz1.models import Quiz, Question, Choice, Category, UserScore, UserAnswer
+from quiz1.models import Quiz, Question, Choice, Category, UserScore, UserAnswer, EarlyAccessSubscription
 from account.models import Profile
-from base.models import ContactMessage
+from base.models import ContactMessage, ChatMessage
 
 
 def is_admin(user):
@@ -51,6 +53,14 @@ def portal_dashboard(request):
     # 7. Inquiries / Messages
     inquiries = ContactMessage.objects.select_related('user').order_by('-created_at')
 
+    # 8. Early Access Subscriptions & Revenue
+    subscriptions = EarlyAccessSubscription.objects.select_related('user', 'quiz').order_by('-subscribed_at')[:50]
+    total_subscriptions = EarlyAccessSubscription.objects.filter(status='active').count()
+    early_access_revenue = EarlyAccessSubscription.objects.filter(status='active').aggregate(total=Sum('amount_paid'))['total'] or 0
+
+    # 9. Live Chat Count
+    chat_count = ChatMessage.objects.count()
+
     context = {
         'total_users': total_users,
         'total_quizzes': total_quizzes,
@@ -58,12 +68,16 @@ def portal_dashboard(request):
         'total_submissions': total_submissions,
         'total_categories': total_categories,
         'pending_inquiries': pending_inquiries,
+        'total_subscriptions': total_subscriptions,
+        'early_access_revenue': early_access_revenue,
+        'chat_count': chat_count,
         'quizzes': quizzes,
         'categories': categories,
         'questions': questions,
         'scholars': scholars,
         'submissions': submissions,
         'inquiries': inquiries,
+        'subscriptions': subscriptions,
     }
     return render(request, 'portal/dashboard.html', context)
 
@@ -78,22 +92,30 @@ def portal_quiz_create(request):
         title = request.POST.get('title', '').strip()
         description = request.POST.get('description', '').strip()
         category_id = request.POST.get('category')
+        is_published = request.POST.get('is_published', 'true') == 'true'
+        try:
+            early_access_fee = max(0, int(request.POST.get('early_access_fee') or 99))
+        except ValueError:
+            early_access_fee = 99
 
         if not title:
-            messages.error(request, "Assessment title is required.")
+            messages.error(request, "Quiz name is required.")
             return redirect('portal_dashboard')
         
         category = get_object_or_404(Category, id=category_id) if category_id else None
         if not category:
-            messages.error(request, "A valid curriculum category must be assigned.")
+            messages.error(request, "Please select a category.")
             return redirect('portal_dashboard')
 
         quiz = Quiz.objects.create(
             title=title,
             description=description,
-            category=category
+            category=category,
+            is_published=is_published,
+            early_access_fee=early_access_fee,
         )
-        messages.success(request, f"Curriculum '{quiz.title}' initialized successfully.")
+        status_label = "Published" if is_published else f"Early Access (₹{early_access_fee})"
+        messages.success(request, f"Quiz '{quiz.title}' created ({status_label}).")
         return redirect('portal_dashboard')
 
     return redirect('portal_dashboard')
@@ -106,9 +128,14 @@ def portal_quiz_edit(request, quiz_id):
         title = request.POST.get('title', '').strip()
         description = request.POST.get('description', '').strip()
         category_id = request.POST.get('category')
+        is_published = request.POST.get('is_published', 'true') == 'true'
+        try:
+            early_access_fee = max(0, int(request.POST.get('early_access_fee') or 99))
+        except ValueError:
+            early_access_fee = quiz.early_access_fee
 
         if not title:
-            messages.error(request, "Assessment title cannot be blank.")
+            messages.error(request, "Quiz name cannot be blank.")
             return redirect('portal_dashboard')
 
         category = get_object_or_404(Category, id=category_id) if category_id else quiz.category
@@ -116,13 +143,26 @@ def portal_quiz_edit(request, quiz_id):
         quiz.title = title
         quiz.description = description
         quiz.category = category
+        quiz.is_published = is_published
+        quiz.early_access_fee = early_access_fee
         quiz.save()
 
-        messages.success(request, f"Curriculum '{quiz.title}' updated successfully.")
+        messages.success(request, f"Quiz '{quiz.title}' updated successfully.")
         return redirect('portal_dashboard')
 
     categories = Category.objects.all()
     return render(request, 'portal/quiz_edit.html', {'quiz': quiz, 'categories': categories})
+
+
+@user_passes_test(is_admin, login_url='login')
+def portal_quiz_toggle_publish(request, quiz_id):
+    quiz = get_object_or_404(Quiz, id=quiz_id)
+    if request.method == 'POST':
+        quiz.is_published = not quiz.is_published
+        quiz.save()
+        msg = f"'{quiz.title}' is now Published." if quiz.is_published else f"'{quiz.title}' moved to Early Access (₹{quiz.early_access_fee})."
+        messages.success(request, msg)
+    return redirect('portal_dashboard')
 
 
 @user_passes_test(is_admin, login_url='login')
@@ -388,13 +428,16 @@ def portal_inquiry_delete(request, message_id):
 
 @user_passes_test(is_admin, login_url='login')
 def portal_api_telemetry(request):
-    """Provides live JSON telemetry for dynamic dashboard polling"""
+    """Provides live JSON telemetry and chart datasets for real-time polling"""
     total_users = User.objects.count()
     total_quizzes = Quiz.objects.count()
     total_questions = Question.objects.count()
     total_categories = Category.objects.count()
     total_submissions = UserScore.objects.count()
     pending_inquiries = ContactMessage.objects.count()
+    total_subscriptions = EarlyAccessSubscription.objects.filter(status='active').count()
+    early_access_revenue = EarlyAccessSubscription.objects.filter(status='active').aggregate(total=Sum('amount_paid'))['total'] or 0
+    chat_count = ChatMessage.objects.count()
 
     latest_qs = UserScore.objects.select_related('user', 'quiz').order_by('-completed_at')[:8]
     latest_subs = []
@@ -412,6 +455,29 @@ def portal_api_telemetry(request):
             'completed_at': sub.completed_at.strftime('%b %d, %H:%M'),
         })
 
+    # Chart 1: Quiz Performance (Attempts & Avg Score per Quiz)
+    quiz_stats = Quiz.objects.annotate(
+        attempts=Count('userscore'),
+        avg_score=Avg('userscore__score')
+    ).order_by('-attempts')[:8]
+    quiz_labels = [q.title for q in quiz_stats]
+    quiz_attempts = [q.attempts for q in quiz_stats]
+    quiz_avg_scores = [round(q.avg_score or 0, 1) for q in quiz_stats]
+
+    # Chart 2: Questions by Category
+    cat_stats = Category.objects.annotate(q_total=Count('quiz__question')).order_by('-q_total')
+    cat_labels = [c.name for c in cat_stats]
+    cat_counts = [c.q_total for c in cat_stats]
+
+    # Chart 3: Daily Quiz Activity (Last 7 days)
+    today = timezone.now().date()
+    day_labels = []
+    day_counts = []
+    for offset in range(6, -1, -1):
+        day = today - datetime.timedelta(days=offset)
+        day_labels.append(day.strftime('%b %d'))
+        day_counts.append(UserScore.objects.filter(completed_at__date=day).count())
+
     data = {
         'status': 'success',
         'metrics': {
@@ -421,7 +487,19 @@ def portal_api_telemetry(request):
             'total_categories': total_categories,
             'total_submissions': total_submissions,
             'pending_inquiries': pending_inquiries,
+            'total_subscriptions': total_subscriptions,
+            'early_access_revenue': early_access_revenue,
+            'chat_count': chat_count,
         },
-        'recent_submissions': latest_subs
+        'charts': {
+            'quiz_labels': quiz_labels,
+            'quiz_attempts': quiz_attempts,
+            'quiz_avg_scores': quiz_avg_scores,
+            'cat_labels': cat_labels,
+            'cat_counts': cat_counts,
+            'day_labels': day_labels,
+            'day_counts': day_counts,
+        },
+        'recent_submissions': latest_subs,
     }
     return JsonResponse(data)

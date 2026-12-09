@@ -1,12 +1,12 @@
 from django.shortcuts import render, HttpResponse, redirect
 from quiz1.models import UserScore
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.contrib.auth.models import User
 from account.models import Profile
 from quiz1.models import Quiz,Question
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import ContactMessage
+from .models import ContactMessage, ChatMessage
 from django.contrib import messages
 
 
@@ -126,3 +126,46 @@ def Message_view(request, username):
 @login_required(login_url='login')
 def view_course(request):
     return render(request,'view_course.html')
+
+
+
+def chat_messages_api(request):
+    msgs = ChatMessage.objects.select_related('user').order_by('-created_at')[:40]
+    items = [
+        {
+            'id': m.id,
+            'username': m.user.username,
+            'message': m.message,
+            'is_admin': m.is_admin_reply or m.user.is_superuser or m.user.is_staff,
+            'time': m.created_at.strftime('%H:%M'),
+        }
+        for m in reversed(list(msgs))
+    ]
+    return JsonResponse({'status': 'success', 'messages': items})
+
+
+def chat_send_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'status': 'error', 'error': 'Please sign in to send chat messages.'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'error': 'POST required.'}, status=405)
+
+    text = request.POST.get('message', '').strip()
+    if not text:
+        return JsonResponse({'status': 'error', 'error': 'Message cannot be empty.'}, status=400)
+
+    msg = ChatMessage.objects.create(
+        user=request.user,
+        message=text[:500],
+        is_admin_reply=(request.user.is_superuser or request.user.is_staff),
+    )
+    return JsonResponse({
+        'status': 'success',
+        'item': {
+            'id': msg.id,
+            'username': msg.user.username,
+            'message': msg.message,
+            'is_admin': msg.is_admin_reply,
+            'time': msg.created_at.strftime('%H:%M'),
+        }
+    })

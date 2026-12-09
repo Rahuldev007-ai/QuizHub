@@ -102,6 +102,203 @@
     <!-- Site Footer -->
     {% include "components/footer.html" %}
 
+    <!-- Floating Live Chat Widget (Hidden in proctored quiz & admin portal) -->
+    <div id="zhChatWidget" class="zh-chat-widget">
+        <button type="button" id="zhChatToggle" class="zh-btn zh-btn-clay zh-btn-sm" style="box-shadow: 0 10px 28px rgba(30, 33, 29, 0.22);" aria-label="Open Live Chat">
+            <span class="portal-live-dot" style="background: #ffffff;"></span>
+            Live Chat
+        </button>
+
+        <div id="zhChatBox" class="zh-chat-box" style="display: none;">
+            <div class="zh-chat-head">
+                <div>
+                    <strong style="font-size: 14px; display: block;">QuizHub Live Chat</strong>
+                    <span style="font-size: 11px; opacity: 0.65;">Real-time community & admin support</span>
+                </div>
+                <button type="button" id="zhChatClose" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--ink); line-height: 1;" aria-label="Close Chat">×</button>
+            </div>
+
+            <div id="zhChatMessages" class="zh-chat-messages">
+                <div style="text-align: center; opacity: 0.55; font-size: 12.5px; padding: 20px 0;">Loading live messages...</div>
+            </div>
+
+            {% if request.user.is_authenticated %}
+            <form id="zhChatForm" class="zh-chat-form">
+                {% csrf_token %}
+                <input type="text" id="zhChatInput" placeholder="Write a message..." maxlength="500" autocomplete="off" required>
+                <button type="submit" class="zh-btn zh-btn-clay zh-btn-sm" style="padding: 0 16px; min-height: 38px;">Send →</button>
+            </form>
+            {% else %}
+            <div style="padding: 12px 14px; border-top: 1px solid var(--line); text-align: center; background: var(--chalk);">
+                <a href="{% url 'login' %}" class="zh-btn zh-btn-outline zh-btn-sm" style="width: 100%;">Sign In to Chat →</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <style>
+        body.quiz-mode-active #zhChatWidget,
+        body.portal-mode #zhChatWidget {
+            display: none !important;
+        }
+        .zh-chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 95;
+        }
+        .zh-chat-box {
+            position: fixed;
+            bottom: 72px;
+            right: 20px;
+            width: min(350px, calc(100vw - 32px));
+            height: 420px;
+            max-height: calc(100vh - 100px);
+            background: #ffffff;
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: 0 20px 50px rgba(30, 33, 29, 0.18);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .zh-chat-head {
+            padding: 12px 16px;
+            background: var(--chalk);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .zh-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--paper);
+        }
+        .zh-chat-bubble {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        .zh-chat-bubble.is-admin {
+            border-left: 3px solid var(--clay);
+            background: #fffaf7;
+        }
+        .zh-chat-form {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px;
+            border-top: 1px solid var(--line);
+            background: #ffffff;
+        }
+        .zh-chat-form input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-family: var(--sans);
+            font-size: 13px;
+            outline: none;
+            color: var(--ink);
+        }
+        .zh-chat-form input:focus {
+            border-color: var(--clay);
+        }
+    </style>
+
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById('zhChatToggle');
+            const closeBtn = document.getElementById('zhChatClose');
+            const chatBox = document.getElementById('zhChatBox');
+            const msgList = document.getElementById('zhChatMessages');
+            const chatForm = document.getElementById('zhChatForm');
+            const chatInput = document.getElementById('zhChatInput');
+            if (!toggleBtn || !chatBox || !msgList) return;
+
+            let pollId = null;
+            function esc(s) {
+                return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            }
+
+            function loadChat(scrollBottom) {
+                fetch("{% url 'chat_messages_api' %}")
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data || !Array.isArray(data.messages)) return;
+                        if (data.messages.length === 0) {
+                            msgList.innerHTML = '<div style="text-align:center;opacity:0.55;font-size:12.5px;padding:20px 0;">No messages yet. Say hello!</div>';
+                            return;
+                        }
+                        msgList.innerHTML = data.messages.map(m => `
+                            <div class="zh-chat-bubble ${m.is_admin ? 'is-admin' : ''}">
+                                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+                                    <strong style="color:${m.is_admin ? 'var(--clay)' : 'var(--ink)'};">@${esc(m.username)}${m.is_admin ? ' (Admin)' : ''}</strong>
+                                    <span style="opacity:0.55;">${esc(m.time)}</span>
+                                </div>
+                                <div>${esc(m.message)}</div>
+                            </div>
+                        `).join('');
+                        if (scrollBottom) msgList.scrollTop = msgList.scrollHeight;
+                    })
+                    .catch(() => {});
+            }
+
+            toggleBtn.addEventListener('click', () => {
+                const isOpen = chatBox.style.display === 'flex';
+                chatBox.style.display = isOpen ? 'none' : 'flex';
+                if (!isOpen) {
+                    loadChat(true);
+                    if (!pollId) pollId = setInterval(() => loadChat(false), 3500);
+                } else if (pollId) {
+                    clearInterval(pollId);
+                    pollId = null;
+                }
+            });
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    chatBox.style.display = 'none';
+                    if (pollId) { clearInterval(pollId); pollId = null; }
+                });
+            }
+
+            if (chatForm) {
+                chatForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const text = chatInput.value.trim();
+                    if (!text) return;
+                    const csrf = chatForm.querySelector('input[name="csrfmiddlewaretoken"]').value;
+                    const body = new URLSearchParams({ message: text, csrfmiddlewaretoken: csrf });
+                    fetch("{% url 'chat_send_api' %}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: body.toString(),
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.status === 'success') {
+                            chatInput.value = '';
+                            loadChat(true);
+                        } else if (window.showToast) {
+                            window.showToast(res.error || 'Could not send message.', 'error');
+                        }
+                    })
+                    .catch(() => {});
+                });
+            }
+        })();
+    </script>
+
     <!-- Core Client Script (Deferred for maximum speed) -->
     <script src="{% static 'js/main.js' %}" defer></script>
     

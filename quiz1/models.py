@@ -13,6 +13,8 @@ class Quiz(models.Model):
     title = models.CharField(max_length=50)
     description = models.TextField(max_length=50)
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
+    is_published = models.BooleanField(default=True)
+    early_access_fee = models.IntegerField(default=99)
     create_at = models.DateField(auto_now_add=True)
     update_at = models.DateField(auto_now=True)
     
@@ -82,3 +84,17 @@ class UserAnswer(models.Model):
 
     def __str__(self):
         return f"{self.user_score.user.username} - Q{self.question.id} - {'Correct' if self.is_correct else 'Incorrect'}"
+
+
+class EarlyAccessSubscription(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='early_access_subs')
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='early_access_subs')
+    amount_paid = models.IntegerField(default=99)
+    status = models.CharField(max_length=20, default='active')
+    subscribed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'quiz')
+
+    def __str__(self):
+        return f"{self.user.username} -> {self.quiz.title} (₹{self.amount_paid})"

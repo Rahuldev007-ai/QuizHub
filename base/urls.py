@@ -10,4 +10,6 @@ urlpatterns = [
     path("termsAndConditions", views.termsAndConditions, name="termsAndConditions"),
     path('dashboard', views.dashboard_view, name='dashboard'),
     path('leaderboard', views.leaderboard_view, name='leaderboard'),
+    path('api/chat/messages/', views.chat_messages_api, name='chat_messages_api'),
+    path('api/chat/send/', views.chat_send_api, name='chat_send_api'),
 ]

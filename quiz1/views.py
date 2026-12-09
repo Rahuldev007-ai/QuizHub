@@ -2,8 +2,9 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.models import User, auth
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
+from django.contrib import messages
 from account.models import Profile
-from .models import Quiz, Question, Choice, UserScore, UserAnswer
+from .models import Quiz, Question, Choice, UserScore, UserAnswer, EarlyAccessSubscription
 from .models import Category
 from django.db.models import Q
 from django.utils import timezone
@@ -41,13 +42,17 @@ def all_quiz_view(request):
 
     # Get all categories
     categories = Category.objects.all()
+    subscribed_quiz_ids = set(
+        EarlyAccessSubscription.objects.filter(user=request.user, status='active').values_list('quiz_id', flat=True)
+    )
 
     context = {
         "user_profile": user_profile,
         "quizzes": quizzes,
         "categories": categories,
         "selected_category": selected_category,  # Send selected category to template
-        "selected_difficulty": selected_difficulty  # Send selected difficulty to template
+        "selected_difficulty": selected_difficulty,  # Send selected difficulty to template
+        "subscribed_quiz_ids": subscribed_quiz_ids,
     }
 
     return render(request, "all-quiz.html", context)
@@ -70,8 +75,16 @@ def search_view(request,category):
     else:
         quizzes = Quiz.objects.order_by('-create_at')
          
-    categories  = Category.objects.all()
-    return render(request,'all-quiz.html',context={"user_profile":user_profile,"quizzes":quizzes, "categories": categories})
+    categories = Category.objects.all()
+    subscribed_quiz_ids = set(
+        EarlyAccessSubscription.objects.filter(user=request.user, status='active').values_list('quiz_id', flat=True)
+    )
+    return render(request, 'all-quiz.html', context={
+        "user_profile": user_profile,
+        "quizzes": quizzes,
+        "categories": categories,
+        "subscribed_quiz_ids": subscribed_quiz_ids,
+    })
 
 
 
@@ -79,6 +92,14 @@ def search_view(request,category):
 def quiz_view(request, quiz_id):
     try:
         quiz = Quiz.objects.get(id=quiz_id)
+
+        # Gate unpublished quizzes unless user is admin/staff or has an active Early Access subscription
+        if not quiz.is_published and not (request.user.is_superuser or request.user.is_staff):
+            has_access = EarlyAccessSubscription.objects.filter(
+                user=request.user, quiz=quiz, status='active'
+            ).exists()
+            if not has_access:
+                return redirect('early_access_subscribe', quiz_id=quiz.id)
 
         # Get selected difficulty from URL parameters
         selected_difficulty = request.GET.get('difficulty')
@@ -352,3 +373,32 @@ def quiz_attempt_detail_view(request, attempt_id):
         'formatted_time': formatted_time,
     }
     return render(request, 'quiz_attempt_detail.html', context)
+
+
+@login_required(login_url='login')
+def early_access_subscribe_view(request, quiz_id):
+    quiz = get_object_or_404(Quiz.objects.select_related('category'), id=quiz_id)
+    already_subscribed = EarlyAccessSubscription.objects.filter(
+        user=request.user, quiz=quiz, status='active'
+    ).exists()
+
+    if quiz.is_published or already_subscribed or request.user.is_superuser or request.user.is_staff:
+        return redirect('quiz', quiz_id=quiz.id)
+
+    if request.method == 'POST':
+        EarlyAccessSubscription.objects.update_or_create(
+            user=request.user,
+            quiz=quiz,
+            defaults={
+                'amount_paid': quiz.early_access_fee,
+                'status': 'active',
+            },
+        )
+        messages.success(request, f"Early Access unlocked for '{quiz.title}' (Platform fee: ₹{quiz.early_access_fee}).")
+        return redirect('quiz', quiz_id=quiz.id)
+
+    context = {
+        'quiz': quiz,
+        'question_count': quiz.question_set.count(),
+    }
+    return render(request, 'early_access.html', context)

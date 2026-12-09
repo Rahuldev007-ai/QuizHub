@@ -42,6 +42,20 @@
                     </select>
                 </div>
 
+                <div class="zh-form-row-2" style="margin-bottom: 22px;">
+                    <div>
+                        <label class="zh-label" for="quizPublish">Quiz Status *</label>
+                        <select name="is_published" id="quizPublish" class="zh-select">
+                            <option value="true" {% if quiz.is_published %}selected{% endif %}>Published (Public Access)</option>
+                            <option value="false" {% if not quiz.is_published %}selected{% endif %}>Unpublished (Early Access Only)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="zh-label" for="quizFee">Early Access Fee (₹)</label>
+                        <input type="number" name="early_access_fee" id="quizFee" class="zh-input" value="{{ quiz.early_access_fee }}" min="0" required>
+                    </div>
+                </div>
+
                 <div style="margin-bottom: 28px;">
                     <label class="zh-label" for="quizDesc">Short Description</label>
                     <textarea name="description" id="quizDesc" class="zh-textarea" rows="4">{{ quiz.description }}</textarea>

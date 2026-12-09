@@ -11,6 +11,7 @@ urlpatterns = [
     # Quiz Management
     path('quizzes/create/', portal_views.portal_quiz_create, name='portal_quiz_create'),
     path('quizzes/<int:quiz_id>/edit/', portal_views.portal_quiz_edit, name='portal_quiz_edit'),
+    path('quizzes/<int:quiz_id>/toggle-publish/', portal_views.portal_quiz_toggle_publish, name='portal_quiz_toggle_publish'),
     path('quizzes/<int:quiz_id>/delete/', portal_views.portal_quiz_delete, name='portal_quiz_delete'),
 
     # Category Management
