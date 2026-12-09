@@ -78,7 +78,7 @@
                 {% for attempt in attempts %}
                 <div class="zh-card-light" style="padding: clamp(20px, 3vw, 28px); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; transition: transform 0.25s ease, border-color 0.25s ease;">
                     
-                    <div style="flex: 1; min-width: 260px;">
+                    <div style="flex: 1 1 240px; min-width: 0;">
                         <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px;">
                             <span class="eyebrow" style="margin: 0; padding: 0; border: none; color: var(--ochre);">
                                 {{ attempt.quiz.category.name|default:"General" }}

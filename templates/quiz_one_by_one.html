@@ -32,7 +32,7 @@
         </div>
 
         <!-- Question Jump Strip -->
-        <div style="display: flex; gap: 6px; align-items: center;" id="questionJumpStrip">
+        <div class="quiz-jump-strip" id="questionJumpStrip">
             {% for q in questions %}
             <button type="button" 
                     class="quiz-jump-pill {% if forloop.first %}active{% endif %}" 

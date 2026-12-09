@@ -125,7 +125,7 @@
                 <!-- Choices Breakdown List -->
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
                     {% for choice in item.choices %}
-                    <div style="padding: 12px 18px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; gap: 14px; font-size: 14.5px; transition: all 0.2s ease;
+                    <div class="zh-choice-review-row" style="
                         {% if choice.is_user_choice and choice.is_correct %}
                             background: rgba(98, 104, 82, 0.12); border: 1.5px solid var(--olive); color: var(--ink);
                         {% elif choice.is_user_choice and not choice.is_correct %}
@@ -150,7 +150,7 @@
                         </div>
 
                         <!-- Badge indicator -->
-                        <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; text-align: right; white-space: nowrap;">
+                        <div class="zh-choice-badge">
                             {% if choice.is_user_choice and choice.is_correct %}
                                 <span style="color: var(--olive);">Your Selection (Correct ✓)</span>
                             {% elif choice.is_user_choice and not choice.is_correct %}

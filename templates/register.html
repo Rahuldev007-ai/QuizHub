@@ -13,7 +13,7 @@
             <span>Registration / Scholar Initiation</span>
         </div>
 
-        <div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 480px); gap: clamp(28px, 5vw, 72px); align-items: center; justify-content: space-between;">
+        <div class="zh-auth-grid">
             <!-- Left Editorial Text -->
             <div class="reveal">
                 <h1 style="font-size: clamp(38px, 5vw, 72px); line-height: 0.95; word-break: break-word;">
@@ -42,7 +42,7 @@
                     {% csrf_token %}
 
                     <!-- First / Last Name Row -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div class="zh-form-row-2">
                         <div class="zh-field" style="margin-bottom: 18px;">
                             <label for="firstname" class="zh-label">First Name</label>
                             <input type="text" name="firstname" id="firstname" class="zh-input" 
@@ -57,7 +57,7 @@
                     </div>
 
                     <!-- Username / Gender Row -->
-                    <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px;">
+                    <div class="zh-form-row-weighted">
                         <div class="zh-field" style="margin-bottom: 18px;">
                             <label for="username" class="zh-label">Scholar Identifier</label>
                             <input type="text" name="username" id="username" class="zh-input" 
@@ -83,7 +83,7 @@
                     </div>
 
                     <!-- Passwords Row -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div class="zh-form-row-2">
                         <div class="zh-field" style="margin-bottom: 24px;">
                             <label for="password" class="zh-label">Secret Passphrase</label>
                             <input type="password" name="password" id="password" class="zh-input" 

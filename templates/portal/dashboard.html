@@ -520,7 +520,7 @@
 
         <form method="POST" action="{% url 'portal_question_create' %}" id="questionCreateForm">
             {% csrf_token %}
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 16px;">
+            <div class="zh-form-row-weighted" style="margin-bottom: 16px;">
                 <div>
                     <label class="zh-label light" for="qQuizSelect">Assign to Curriculum *</label>
                     <select name="quiz" id="qQuizSelect" class="zh-select" required>

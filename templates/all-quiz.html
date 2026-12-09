@@ -26,7 +26,7 @@
                 <!-- Category Select -->
                 <form id="categoryForm" method="GET" action="{% url 'all_quiz' %}" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                     <label for="categorySelect" class="zh-label" style="margin: 0;">Discipline:</label>
-                    <select class="zh-select" name="category" id="categorySelect" onchange="document.getElementById('categoryForm').submit();" style="min-width: 200px; padding: 6px 24px 6px 0;">
+                    <select class="zh-select" name="category" id="categorySelect" onchange="document.getElementById('categoryForm').submit();" style="width: 100%; max-width: 240px; padding: 6px 24px 6px 0;">
                         <option value="" {% if not selected_category %}selected{% endif %}>All Disciplines</option>
                         {% for category in categories %}
                             <option value="{{ category.name }}" {% if selected_category == category.name %}selected{% endif %}>

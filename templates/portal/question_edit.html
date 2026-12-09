@@ -30,7 +30,7 @@
             <form method="POST" action="{% url 'portal_question_edit' question.id %}">
                 {% csrf_token %}
 
-                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px;">
+                <div class="zh-form-row-weighted" style="margin-bottom: 20px;">
                     <div>
                         <label class="zh-label" for="qQuizSelect">Assigned Curriculum *</label>
                         <select name="quiz" id="qQuizSelect" class="zh-select" required>
