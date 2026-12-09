@@ -1,492 +1,566 @@
 {% extends "../index.html" %}
 {% load static %}
 
-{% block title %}Administrative Studio & Control Room — QuizHub{% endblock title %}
+{% block title %}Admin Panel — QuizHub{% endblock title %}
 {% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
+{% block body_class %}portal-mode{% endblock body_class %}
 
 {% block content %}
-<section class="section-pad chapter-paper" style="padding-top: 130px; min-height: 90vh;">
-    <div class="zh-container">
-        
-        <!-- Chapter Header -->
-        <div class="section-number">
-            <span class="sn-num">01</span>
-            <span>Platform Governance / Administrative Studio</span>
+<div class="portal-backdrop" id="portalBackdrop" onclick="togglePortalSidebar(false)"></div>
+
+<div class="portal-shell">
+    <!-- ============================================================== -->
+    <!-- LEFT SIDEBAR (LIGHT THEME, REAL-TIME COUNTS)                   -->
+    <!-- ============================================================== -->
+    <aside class="portal-sidebar" id="portalSidebar" aria-label="Admin Navigation">
+        <div class="portal-sidebar-head">
+            <a href="{% url 'portal_dashboard' %}" class="wordmark" style="font-size: 20px;">
+                QuizHub <em>/</em>
+            </a>
+            <div style="font-size: 12px; opacity: 0.65; margin-top: 4px;">
+                Admin Control Panel
+            </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; margin-bottom: 36px;" class="reveal">
-            <div>
-                <h1>Administrative. <em>Studio.</em></h1>
-                <p class="lede" style="margin-top: 12px; max-width: 680px;">
-                    Full-spectrum governance suite for curricula, question bank calibration, scholar dossiers, and real-time evaluation telemetry.
-                </p>
+        <nav class="portal-nav">
+            <button type="button" class="portal-nav-btn active" data-tab="tab-overview">
+                <span>01 / Live Overview</span>
+                <span class="portal-nav-count">Live</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-quizzes">
+                <span>02 / Quizzes</span>
+                <span class="portal-nav-count" id="nav_count_quizzes">{{ total_quizzes }}</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-questions">
+                <span>03 / Questions</span>
+                <span class="portal-nav-count" id="nav_count_questions">{{ total_questions }}</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-categories">
+                <span>04 / Categories</span>
+                <span class="portal-nav-count" id="nav_count_categories">{{ total_categories }}</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-users">
+                <span>05 / Users</span>
+                <span class="portal-nav-count" id="nav_count_users">{{ total_users }}</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-results">
+                <span>06 / Quiz Results</span>
+                <span class="portal-nav-count" id="nav_count_submissions">{{ total_submissions }}</span>
+            </button>
+
+            <button type="button" class="portal-nav-btn" data-tab="tab-messages">
+                <span>07 / Messages</span>
+                <span class="portal-nav-count" id="nav_count_inquiries">{{ pending_inquiries }}</span>
+            </button>
+        </nav>
+
+        <div class="portal-sidebar-foot">
+            <div style="font-size: 12px; margin-bottom: 12px;">
+                <span style="opacity: 0.6; display: block;">Signed in as</span>
+                <strong style="font-size: 14px;">@{{ request.user.username }}</strong>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <a href="{% url 'home' %}" class="zh-btn zh-btn-outline zh-btn-sm" style="width: 100%;">
+                    Open Main Website →
+                </a>
+                <a href="{% url 'logout' %}" class="zh-btn zh-btn-outline zh-btn-sm" style="width: 100%; color: var(--clay); border-color: rgba(141, 79, 54, 0.35);">
+                    Log Out
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ============================================================== -->
+    <!-- MAIN WORKSPACE                                                 -->
+    <!-- ============================================================== -->
+    <div class="portal-main">
+        <!-- Sticky Top Bar -->
+        <header class="portal-topbar">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" class="portal-mobile-toggle" onclick="togglePortalSidebar(true)">
+                    Menu
+                </button>
+                <div>
+                    <h2 id="portalPageTitle" style="font-size: clamp(20px, 2.4vw, 28px); margin: 0; line-height: 1.1;">
+                        Live Overview
+                    </h2>
+                    <span id="lastSyncedLabel" style="font-size: 11.5px; opacity: 0.6;">
+                        Auto-updating every 6 seconds
+                    </span>
+                </div>
             </div>
 
-            <!-- Quick Action Toolbar -->
-            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <button type="button" class="zh-btn zh-btn-primary zh-btn-sm" onclick="openModal('quizModal')">
-                    + New Quiz
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="portal-live-pill">
+                    <span class="portal-live-dot"></span>
+                    Live Sync
+                </span>
+                <button type="button" class="zh-btn zh-btn-clay zh-btn-sm" onclick="openModal('quizModal')">
+                    + Add Quiz
                 </button>
-                <button type="button" class="zh-btn zh-btn-ink zh-btn-sm" onclick="openModal('questionModal')">
-                    + New Question
+                <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="openModal('questionModal')">
+                    + Add Question
                 </button>
                 <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="openModal('categoryModal')">
-                    + Category
-                </button>
-            </div>
-        </div>
-
-        <!-- Real-Time Telemetry KPI Bar -->
-        <div class="zh-grid-4 reveal" style="margin-bottom: 40px;">
-            <div class="zh-card-light" style="padding: 22px 20px; position: relative;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span class="zh-stat-label" style="margin: 0;">Registered Scholars</span>
-                    <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--olive); box-shadow: 0 0 8px var(--olive);" title="Live Telemetry"></span>
-                </div>
-                <span class="zh-stat-num" id="kpi_users" style="color: var(--ink); margin-top: 8px;">{{ total_users }}</span>
-                <span style="font-size: 11px; opacity: 0.6; display: block; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.12em;">Scholar Accounts</span>
-            </div>
-
-            <div class="zh-card-light" style="padding: 22px 20px;">
-                <span class="zh-stat-label" style="margin: 0;">Curricula Quizzes</span>
-                <span class="zh-stat-num" id="kpi_quizzes" style="color: var(--ochre); margin-top: 8px;">{{ total_quizzes }}</span>
-                <span style="font-size: 11px; opacity: 0.6; display: block; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.12em;">Across {{ total_categories }} Categories</span>
-            </div>
-
-            <div class="zh-card-light" style="padding: 22px 20px;">
-                <span class="zh-stat-label" style="margin: 0;">Calibrated Items</span>
-                <span class="zh-stat-num" id="kpi_questions" style="color: var(--clay); margin-top: 8px;">{{ total_questions }}</span>
-                <span style="font-size: 11px; opacity: 0.6; display: block; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.12em;">In Active Question Bank</span>
-            </div>
-
-            <div class="zh-card-light" style="padding: 22px 20px;">
-                <span class="zh-stat-label" style="margin: 0;">Evaluations Logged</span>
-                <span class="zh-stat-num" id="kpi_submissions" style="color: var(--olive); margin-top: 8px;">{{ total_submissions }}</span>
-                <span style="font-size: 11px; opacity: 0.6; display: block; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.12em;">Sessions Completed</span>
-            </div>
-        </div>
-
-        <!-- Studio Tabbed Navigation Bar -->
-        <div style="border-bottom: 1px solid var(--line); margin-bottom: 32px; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;" id="studioTabs">
-            <button type="button" class="studio-tab-btn active" data-tab="tab-quizzes">
-                <em>01</em> Curricula Quizzes ({{ quizzes|length }})
-            </button>
-            <button type="button" class="studio-tab-btn" data-tab="tab-questions">
-                <em>02</em> Question Bank ({{ total_questions }})
-            </button>
-            <button type="button" class="studio-tab-btn" data-tab="tab-categories">
-                <em>03</em> Categories ({{ categories|length }})
-            </button>
-            <button type="button" class="studio-tab-btn" data-tab="tab-scholars">
-                <em>04</em> Scholars ({{ scholars|length }})
-            </button>
-            <button type="button" class="studio-tab-btn" data-tab="tab-submissions">
-                <em>05</em> Assessment Logs ({{ submissions|length }})
-            </button>
-            <button type="button" class="studio-tab-btn" data-tab="tab-inquiries">
-                <em>06</em> Inquiries ({{ inquiries|length }})
-            </button>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- TAB 1: CURRICULA QUIZZES -->
-        <!-- ============================================================== -->
-        <div id="tab-quizzes" class="studio-tab-panel active">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
-                <input type="text" id="quizSearchInput" placeholder="Search quizzes by title or category..." class="zh-input" style="max-width: 360px; padding: 10px 14px; font-size: 13.5px; background: #ffffff;">
-                <button type="button" class="zh-btn zh-btn-primary zh-btn-sm" onclick="openModal('quizModal')">
-                    + Create New Quiz <span class="zh-btn-arrow">→</span>
-                </button>
-            </div>
-
-            <div class="zh-card-light" style="padding: 0; overflow-x: auto;">
-                <table class="zh-table" id="quizTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 60px;">ID</th>
-                            <th>Curriculum Title</th>
-                            <th>Category</th>
-                            <th>Problems</th>
-                            <th>Created</th>
-                            <th style="text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for quiz in quizzes %}
-                        <tr class="quiz-row">
-                            <td class="zh-rank-num">#{{ quiz.id }}</td>
-                            <td>
-                                <strong style="font-size: 15px;">{{ quiz.title }}</strong>
-                                <span style="display: block; font-size: 12px; opacity: 0.65; max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                    {{ quiz.description|default:"No description provided." }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="eyebrow" style="margin: 0; padding: 0; border: none; color: var(--ochre);">
-                                    {{ quiz.category.name }}
-                                </span>
-                            </td>
-                            <td>
-                                <strong>{{ quiz.q_count }}</strong> items
-                            </td>
-                            <td style="font-size: 13px; opacity: 0.75;">
-                                {{ quiz.create_at|date:"M d, Y" }}
-                            </td>
-                            <td style="text-align: right; white-space: nowrap;">
-                                <a href="{% url 'quiz' quiz.id %}" class="zh-btn zh-btn-outline zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px;" title="Attempt Quiz in Exam Mode">
-                                    Preview
-                                </a>
-                                <a href="{% url 'portal_quiz_edit' quiz.id %}" class="zh-btn zh-btn-ink zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px;">
-                                    Edit
-                                </a>
-                                <form method="POST" action="{% url 'portal_quiz_delete' quiz.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to permanently delete this quiz and all its questions?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px; color: var(--clay); border-color: var(--clay);">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 48px; color: rgba(30,33,29,0.6);">
-                                No quizzes found in repository.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- TAB 2: QUESTION BANK -->
-        <!-- ============================================================== -->
-        <div id="tab-questions" class="studio-tab-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex: 1;">
-                    <input type="text" id="questionSearchInput" placeholder="Search questions by text..." class="zh-input" style="max-width: 320px; padding: 10px 14px; font-size: 13.5px; background: #ffffff;">
-                    <select id="questionDifficultyFilter" class="zh-select" style="max-width: 160px; padding: 10px 14px; font-size: 13px; background: #ffffff;">
-                        <option value="">All Difficulties</option>
-                        <option value="easy">Easy</option>
-                        <option value="medium">Medium</option>
-                        <option value="hard">Hard</option>
-                    </select>
-                </div>
-                <button type="button" class="zh-btn zh-btn-ink zh-btn-sm" onclick="openModal('questionModal')">
-                    + Add New Question <span class="zh-btn-arrow">→</span>
-                </button>
-            </div>
-
-            <div class="zh-card-light" style="padding: 0; overflow-x: auto;">
-                <table class="zh-table" id="questionTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 50px;">#</th>
-                            <th>Problem Statement</th>
-                            <th>Curriculum</th>
-                            <th>Difficulty</th>
-                            <th>Calibrated Choices</th>
-                            <th style="text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for q in questions %}
-                        <tr class="question-row" data-difficulty="{{ q.difficulty }}">
-                            <td class="zh-rank-num">{{ q.id }}</td>
-                            <td style="max-width: 360px;">
-                                <strong style="font-family: var(--serif); font-size: 15px; font-weight: 500; color: var(--ink); display: block; line-height: 1.4;">
-                                    {{ q.text }}
-                                </strong>
-                            </td>
-                            <td>
-                                <span class="eyebrow" style="margin: 0; padding: 0; border: none; color: var(--ochre);">
-                                    {{ q.quiz.title }}
-                                </span>
-                            </td>
-                            <td>
-                                <span style="font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
-                                    {% if q.difficulty == 'easy' %}color: var(--olive);
-                                    {% elif q.difficulty == 'medium' %}color: var(--ochre);
-                                    {% else %}color: var(--clay);{% endif %}">
-                                    {{ q.difficulty|default:"easy" }}
-                                </span>
-                            </td>
-                            <td>
-                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    {% for choice in q.choice_set.all %}
-                                    <span style="font-size: 11px; padding: 3px 8px; border-radius: 3px; border: 1px solid {% if choice.is_correct %}var(--olive){% else %}var(--line){% endif %}; background: {% if choice.is_correct %}rgba(98, 104, 82, 0.12){% else %}var(--chalk){% endif %}; color: {% if choice.is_correct %}var(--olive){% else %}inherit{% endif %}; font-weight: {% if choice.is_correct %}600{% else %}400{% endif %};" title="{{ choice.text }}">
-                                        {% if choice.is_correct %}✓ {% endif %}{{ choice.text|truncatechars:18 }}
-                                    </span>
-                                    {% endfor %}
-                                </div>
-                            </td>
-                            <td style="text-align: right; white-space: nowrap;">
-                                <a href="{% url 'portal_question_edit' q.id %}" class="zh-btn zh-btn-ink zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px;">
-                                    Edit
-                                </a>
-                                <form method="POST" action="{% url 'portal_question_delete' q.id %}" style="display: inline;" onsubmit="return confirm('Delete this question item permanently?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px; color: var(--clay); border-color: var(--clay);">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 48px; color: rgba(30,33,29,0.6);">
-                                No questions found in repository.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- TAB 3: CATEGORIES -->
-        <!-- ============================================================== -->
-        <div id="tab-categories" class="studio-tab-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin: 0; font-size: 22px;">Curriculum <em>Disciplines.</em></h3>
-                <button type="button" class="zh-btn zh-btn-primary zh-btn-sm" onclick="openModal('categoryModal')">
                     + Add Category
                 </button>
             </div>
+        </header>
 
-            <div class="zh-grid-3">
-                {% for cat in categories %}
-                <div class="zh-card-light" style="padding: 24px; display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <span class="eyebrow" style="margin: 0; color: var(--ochre);">Discipline #{{ cat.id }}</span>
-                        <h4 style="font-size: 20px; margin: 6px 0;">{{ cat.name }}</h4>
-                        <span style="font-size: 12.5px; opacity: 0.65;">{{ cat.quiz_count }} Registered Quizzes</span>
+        <div class="portal-content">
+            <!-- Real-Time Summary Cards -->
+            <div class="zh-grid-4" style="margin-bottom: 28px;">
+                <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
+                    <span class="zh-stat-label" style="margin: 0;">Total Users</span>
+                    <span class="zh-stat-num" id="kpi_users" style="color: var(--ink); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_users }}</span>
+                    <span style="font-size: 12px; opacity: 0.65;">Registered accounts</span>
+                </div>
+
+                <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
+                    <span class="zh-stat-label" style="margin: 0;">Total Quizzes</span>
+                    <span class="zh-stat-num" id="kpi_quizzes" style="color: var(--clay); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_quizzes }}</span>
+                    <span style="font-size: 12px; opacity: 0.65;">In <span id="kpi_categories">{{ total_categories }}</span> categories</span>
+                </div>
+
+                <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
+                    <span class="zh-stat-label" style="margin: 0;">Total Questions</span>
+                    <span class="zh-stat-num" id="kpi_questions" style="color: var(--ochre); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_questions }}</span>
+                    <span style="font-size: 12px; opacity: 0.65;">Available in question bank</span>
+                </div>
+
+                <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px;">
+                    <span class="zh-stat-label" style="margin: 0;">Quiz Attempts</span>
+                    <span class="zh-stat-num" id="kpi_submissions" style="color: var(--olive); margin-top: 8px; font-size: clamp(32px, 3.5vw, 48px);">{{ total_submissions }}</span>
+                    <span style="font-size: 12px; opacity: 0.65;">Completed by users</span>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 1: LIVE OVERVIEW                                         -->
+            <!-- ============================================================ -->
+            <div id="tab-overview" class="portal-tab-panel active">
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow: hidden;">
+                    <div style="padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 22px;">Recent Quiz Activity (Live)</h3>
+                            <span style="font-size: 13px; opacity: 0.65;">Updates automatically whenever a user finishes a quiz.</span>
+                        </div>
+                        <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="switchTab('tab-results')">
+                            View All Results →
+                        </button>
                     </div>
-                    <div>
+                    <div style="overflow-x: auto;">
+                        <table class="zh-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Quiz Name</th>
+                                    <th>Score</th>
+                                    <th>Accuracy</th>
+                                    <th>Time Taken</th>
+                                    <th>Date</th>
+                                    <th style="text-align: right;">Answers</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveOverviewSubmissionsBody">
+                                {% for sub in submissions|slice:":8" %}
+                                <tr>
+                                    <td><strong>@{{ sub.user.username }}</strong></td>
+                                    <td>{{ sub.quiz.title }}</td>
+                                    <td><strong>{{ sub.score }} / {{ sub.total_questions }}</strong></td>
+                                    <td>
+                                        <span style="font-weight: 600; color: {% if sub.score >= 7 %}var(--olive){% elif sub.score >= 4 %}var(--ochre){% else %}var(--clay){% endif %};">
+                                            {% widthratio sub.score sub.total_questions 100 %}%
+                                        </span>
+                                    </td>
+                                    <td>{{ sub.time_taken }}</td>
+                                    <td style="font-size: 13px; opacity: 0.7;">{{ sub.completed_at|date:"M d, H:i" }}</td>
+                                    <td style="text-align: right;">
+                                        <a href="{% url 'quiz_attempt_detail' sub.id %}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">
+                                            View Answers ↗
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 36px; opacity: 0.6;">
+                                        No quiz attempts yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 2: MANAGE QUIZZES                                        -->
+            <!-- ============================================================ -->
+            <div id="tab-quizzes" class="portal-tab-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                    <input type="text" id="quizSearchInput" placeholder="Search quizzes by name or category..." class="zh-input" style="max-width: 340px; padding: 10px 14px; font-size: 14px; background: #ffffff; border: 1px solid var(--line); border-radius: 6px;">
+                    <button type="button" class="zh-btn zh-btn-clay zh-btn-sm" onclick="openModal('quizModal')">
+                        + Add New Quiz
+                    </button>
+                </div>
+
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
+                    <table class="zh-table" id="quizTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">ID</th>
+                                <th>Quiz Name</th>
+                                <th>Category</th>
+                                <th>Questions</th>
+                                <th>Created On</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for quiz in quizzes %}
+                            <tr class="quiz-row">
+                                <td class="zh-rank-num">#{{ quiz.id }}</td>
+                                <td>
+                                    <strong style="font-size: 15px;">{{ quiz.title }}</strong>
+                                    <span style="display: block; font-size: 12.5px; opacity: 0.65; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                        {{ quiz.description|default:"No description" }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span style="font-size: 12px; font-weight: 600; color: var(--clay);">{{ quiz.category.name }}</span>
+                                </td>
+                                <td><strong>{{ quiz.q_count }}</strong> questions</td>
+                                <td style="font-size: 13px; opacity: 0.75;">{{ quiz.create_at|date:"M d, Y" }}</td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    <a href="{% url 'quiz' quiz.id %}" class="zh-btn zh-btn-outline zh-btn-sm">
+                                        Preview
+                                    </a>
+                                    <a href="{% url 'portal_quiz_edit' quiz.id %}" class="zh-btn zh-btn-outline zh-btn-sm" style="border-color: var(--olive); color: var(--olive);">
+                                        Edit
+                                    </a>
+                                    <form method="POST" action="{% url 'portal_quiz_delete' quiz.id %}" style="display: inline;" onsubmit="return confirm('Delete quiz {{ quiz.title }} and all its questions?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay);">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 40px; opacity: 0.6;">No quizzes added yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 3: MANAGE QUESTIONS                                      -->
+            <!-- ============================================================ -->
+            <div id="tab-questions" class="portal-tab-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; flex: 1;">
+                        <input type="text" id="questionSearchInput" placeholder="Search questions..." class="zh-input" style="max-width: 300px; padding: 10px 14px; font-size: 14px; background: #ffffff; border: 1px solid var(--line); border-radius: 6px;">
+                        <select id="questionDifficultyFilter" class="zh-select" style="max-width: 170px; padding: 10px 30px 10px 14px; font-size: 13.5px; background-color: #ffffff; border: 1px solid var(--line); border-radius: 6px;">
+                            <option value="">All Levels</option>
+                            <option value="easy">Easy</option>
+                            <option value="medium">Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                    </div>
+                    <button type="button" class="zh-btn zh-btn-clay zh-btn-sm" onclick="openModal('questionModal')">
+                        + Add New Question
+                    </button>
+                </div>
+
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
+                    <table class="zh-table" id="questionTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">ID</th>
+                                <th>Question</th>
+                                <th>Quiz</th>
+                                <th>Level</th>
+                                <th>Answer Options</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in questions %}
+                            <tr class="question-row" data-difficulty="{{ q.difficulty }}">
+                                <td class="zh-rank-num">{{ q.id }}</td>
+                                <td style="max-width: 320px;">
+                                    <strong style="font-size: 14.5px; font-weight: 500; display: block; line-height: 1.4;">{{ q.text }}</strong>
+                                </td>
+                                <td style="font-size: 13px; color: var(--clay); font-weight: 500;">{{ q.quiz.title }}</td>
+                                <td>
+                                    <span style="font-size: 11px; text-transform: uppercase; font-weight: 600;
+                                        {% if q.difficulty == 'easy' %}color: var(--olive);
+                                        {% elif q.difficulty == 'medium' %}color: var(--ochre);
+                                        {% else %}color: var(--clay);{% endif %}">
+                                        {{ q.difficulty|default:"easy" }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                        {% for choice in q.choice_set.all %}
+                                        <span style="font-size: 11.5px; padding: 3px 8px; border-radius: 4px; border: 1px solid {% if choice.is_correct %}var(--olive){% else %}var(--line){% endif %}; background: {% if choice.is_correct %}rgba(98, 104, 82, 0.12){% else %}var(--chalk){% endif %}; color: {% if choice.is_correct %}var(--olive){% else %}inherit{% endif %}; font-weight: {% if choice.is_correct %}600{% else %}400{% endif %};" title="{{ choice.text }}">
+                                            {% if choice.is_correct %}✓ {% endif %}{{ choice.text|truncatechars:18 }}
+                                        </span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    <a href="{% url 'portal_question_edit' q.id %}" class="zh-btn zh-btn-outline zh-btn-sm" style="border-color: var(--olive); color: var(--olive);">
+                                        Edit
+                                    </a>
+                                    <form method="POST" action="{% url 'portal_question_delete' q.id %}" style="display: inline;" onsubmit="return confirm('Delete this question?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay);">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 40px; opacity: 0.6;">No questions added yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 4: MANAGE CATEGORIES                                     -->
+            <!-- ============================================================ -->
+            <div id="tab-categories" class="portal-tab-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+                    <h3 style="margin: 0; font-size: 22px;">Quiz Categories</h3>
+                    <button type="button" class="zh-btn zh-btn-clay zh-btn-sm" onclick="openModal('categoryModal')">
+                        + Add Category
+                    </button>
+                </div>
+
+                <div class="zh-grid-3">
+                    {% for cat in categories %}
+                    <div class="zh-card-light" style="padding: 20px; background: #ffffff; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                        <div>
+                            <span style="font-size: 11px; color: var(--ochre); font-weight: 600; text-transform: uppercase;">Category #{{ cat.id }}</span>
+                            <h4 style="font-size: 20px; margin: 4px 0;">{{ cat.name }}</h4>
+                            <span style="font-size: 13px; opacity: 0.65;">{{ cat.quiz_count }} quizzes</span>
+                        </div>
                         <form method="POST" action="{% url 'portal_category_delete' cat.id %}" onsubmit="return confirm('Delete category {{ cat.name }}?');">
                             {% csrf_token %}
-                            <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay); height: 30px; padding: 0 10px; font-size: 8.5px;">
+                            <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay);">
                                 Delete
                             </button>
                         </form>
                     </div>
+                    {% empty %}
+                    <div class="zh-card-light" style="text-align: center; padding: 40px; grid-column: 1 / -1; background: #ffffff;">
+                        <p style="opacity: 0.65; margin: 0;">No categories created yet.</p>
+                    </div>
+                    {% endfor %}
                 </div>
-                {% empty %}
-                <div class="zh-card-light" style="text-align: center; padding: 40px; grid-column: 1 / -1;">
-                    <p style="color: var(--clay);">No categories registered yet.</p>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 5: MANAGE USERS                                          -->
+            <!-- ============================================================ -->
+            <div id="tab-users" class="portal-tab-panel">
+                <div style="margin-bottom: 16px;">
+                    <input type="text" id="scholarSearchInput" placeholder="Search users by username or email..." class="zh-input" style="max-width: 340px; padding: 10px 14px; font-size: 14px; background: #ffffff; border: 1px solid var(--line); border-radius: 6px;">
                 </div>
-                {% endfor %}
+
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
+                    <table class="zh-table" id="scholarTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">ID</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Quizzes Taken</th>
+                                <th>Joined</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in scholars %}
+                            <tr class="scholar-row">
+                                <td class="zh-rank-num">#{{ user.id }}</td>
+                                <td>
+                                    <strong>@{{ user.username }}</strong>
+                                    {% if user == request.user %}
+                                    <span style="font-size: 10px; background: rgba(98, 104, 82, 0.16); color: var(--olive); padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: 600;">YOU</span>
+                                    {% endif %}
+                                </td>
+                                <td style="font-size: 13.5px; opacity: 0.8;">{{ user.email|default:"No email" }}</td>
+                                <td>
+                                    {% if user.is_superuser %}
+                                    <span style="font-size: 11px; font-weight: 700; color: var(--clay);">Main Admin</span>
+                                    {% elif user.is_staff %}
+                                    <span style="font-size: 11px; font-weight: 700; color: var(--olive);">Admin Staff</span>
+                                    {% else %}
+                                    <span style="font-size: 11px; opacity: 0.65;">Student / User</span>
+                                    {% endif %}
+                                </td>
+                                <td><strong>{{ user.attempts_count }}</strong></td>
+                                <td style="font-size: 13px; opacity: 0.75;">{{ user.date_joined|date:"M d, Y" }}</td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    {% if user != request.user and not user.is_superuser %}
+                                    <form method="POST" action="{% url 'portal_user_toggle_staff' user.id %}" style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm">
+                                            {% if user.is_staff %}Remove Admin{% else %}Make Admin{% endif %}
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{% url 'portal_user_delete' user.id %}" style="display: inline;" onsubmit="return confirm('Delete user @{{ user.username }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay);">
+                                            Delete
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span style="font-size: 12px; opacity: 0.45;">Protected</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 6: ALL QUIZ RESULTS                                      -->
+            <!-- ============================================================ -->
+            <div id="tab-results" class="portal-tab-panel">
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
+                    <table class="zh-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>User</th>
+                                <th>Quiz</th>
+                                <th>Score</th>
+                                <th>Accuracy</th>
+                                <th>Time</th>
+                                <th>Date</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sub in submissions %}
+                            <tr>
+                                <td class="zh-rank-num">#{{ sub.id }}</td>
+                                <td><strong>@{{ sub.user.username }}</strong></td>
+                                <td>{{ sub.quiz.title }}</td>
+                                <td><strong>{{ sub.score }} / {{ sub.total_questions }}</strong></td>
+                                <td>
+                                    <span style="font-weight: 600; color: {% if sub.score >= 7 %}var(--olive){% elif sub.score >= 4 %}var(--ochre){% else %}var(--clay){% endif %};">
+                                        {% widthratio sub.score sub.total_questions 100 %}%
+                                    </span>
+                                </td>
+                                <td>{{ sub.time_taken }}</td>
+                                <td style="font-size: 13px; opacity: 0.7;">{{ sub.completed_at|date:"M d, H:i" }}</td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    <a href="{% url 'quiz_attempt_detail' sub.id %}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">
+                                        View Answers ↗
+                                    </a>
+                                    <form method="POST" action="{% url 'portal_submission_delete' sub.id %}" style="display: inline;" onsubmit="return confirm('Delete this quiz result?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay);">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 40px; opacity: 0.6;">No quiz results yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- TAB 7: USER MESSAGES                                         -->
+            <!-- ============================================================ -->
+            <div id="tab-messages" class="portal-tab-panel">
+                <div class="zh-card-light" style="padding: 0; background: #ffffff; border-radius: 6px; overflow-x: auto;">
+                    <table class="zh-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">ID</th>
+                                <th>From User</th>
+                                <th>Subject</th>
+                                <th>Message</th>
+                                <th>Date</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inq in inquiries %}
+                            <tr>
+                                <td class="zh-rank-num">#{{ inq.id }}</td>
+                                <td><strong>@{{ inq.user.username|default:"Guest" }}</strong></td>
+                                <td><strong>{{ inq.subject }}</strong></td>
+                                <td style="max-width: 360px; font-size: 13.5px;">{{ inq.message }}</td>
+                                <td style="font-size: 13px; opacity: 0.7;">{{ inq.created_at|date:"M d, Y" }}</td>
+                                <td style="text-align: right;">
+                                    <form method="POST" action="{% url 'portal_inquiry_delete' inq.id %}" onsubmit="return confirm('Delete this message?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay);">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 40px; opacity: 0.6;">No messages from users.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
-
-        <!-- ============================================================== -->
-        <!-- TAB 4: SCHOLARS -->
-        <!-- ============================================================== -->
-        <div id="tab-scholars" class="studio-tab-panel">
-            <div style="margin-bottom: 20px;">
-                <input type="text" id="scholarSearchInput" placeholder="Search scholars by username or email..." class="zh-input" style="max-width: 360px; padding: 10px 14px; font-size: 13.5px; background: #ffffff;">
-            </div>
-
-            <div class="zh-card-light" style="padding: 0; overflow-x: auto;">
-                <table class="zh-table" id="scholarTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 50px;">ID</th>
-                            <th>Scholar Profile</th>
-                            <th>Contact Email</th>
-                            <th>Access Tier</th>
-                            <th>Attempts</th>
-                            <th>Registered</th>
-                            <th style="text-align: right;">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for user in scholars %}
-                        <tr class="scholar-row">
-                            <td class="zh-rank-num">#{{ user.id }}</td>
-                            <td>
-                                <strong style="font-size: 14.5px;">@{{ user.username }}</strong>
-                                {% if user == request.user %}
-                                <span style="font-size: 10px; background: var(--ink); color: #ffffff; padding: 2px 6px; border-radius: 3px; margin-left: 6px;">YOU</span>
-                                {% endif %}
-                            </td>
-                            <td style="font-size: 13px; opacity: 0.8;">{{ user.email|default:"None listed" }}</td>
-                            <td>
-                                {% if user.is_superuser %}
-                                <span style="font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--clay);">Superuser</span>
-                                {% elif user.is_staff %}
-                                <span style="font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--ochre);">Staff Member</span>
-                                {% else %}
-                                <span style="font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6;">Scholar</span>
-                                {% endif %}
-                            </td>
-                            <td><strong>{{ user.attempts_count }}</strong> completed</td>
-                            <td style="font-size: 12.5px; opacity: 0.75;">{{ user.date_joined|date:"M d, Y" }}</td>
-                            <td style="text-align: right; white-space: nowrap;">
-                                {% if user != request.user and not user.is_superuser %}
-                                <form method="POST" action="{% url 'portal_user_toggle_staff' user.id %}" style="display: inline;">
-                                    {% csrf_token %}
-                                    <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px;">
-                                        {% if user.is_staff %}Revoke Staff{% else %}Make Staff{% endif %}
-                                    </button>
-                                </form>
-                                <form method="POST" action="{% url 'portal_user_delete' user.id %}" style="display: inline;" onsubmit="return confirm('Delete scholar @{{ user.username }}?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px; color: var(--clay); border-color: var(--clay);">
-                                        Delete
-                                    </button>
-                                </form>
-                                {% else %}
-                                <span style="font-size: 11px; opacity: 0.4;">Protected</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- TAB 5: SUBMISSIONS TELEMETRY -->
-        <!-- ============================================================== -->
-        <div id="tab-submissions" class="studio-tab-panel">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px;">
-                <h3 style="margin: 0; font-size: 22px;">Real-Time <em>Assessment Telemetry.</em></h3>
-                <span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6;">Latest 30 Recorded Sessions</span>
-            </div>
-
-            <div class="zh-card-light" style="padding: 0; overflow-x: auto;">
-                <table class="zh-table">
-                    <thead>
-                        <tr>
-                            <th>Session</th>
-                            <th>Scholar</th>
-                            <th>Curriculum</th>
-                            <th>Score</th>
-                            <th>Accuracy</th>
-                            <th>Expended</th>
-                            <th>Timestamp</th>
-                            <th style="text-align: right;">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for sub in submissions %}
-                        <tr>
-                            <td class="zh-rank-num">#{{ sub.id }}</td>
-                            <td><strong>@{{ sub.user.username }}</strong></td>
-                            <td>
-                                <span class="eyebrow" style="margin: 0; padding: 0; border: none; color: var(--ochre);">
-                                    {{ sub.quiz.title }}
-                                </span>
-                            </td>
-                            <td><strong>{{ sub.score }} / {{ sub.total_questions }}</strong></td>
-                            <td>
-                                <span style="font-weight: 600; font-size: 13.5px; color: {% if sub.score >= 7 %}var(--olive){% elif sub.score >= 4 %}var(--ochre){% else %}var(--clay){% endif %};">
-                                    {% widthratio sub.score sub.total_questions 100 %}%
-                                </span>
-                            </td>
-                            <td style="font-size: 13px; opacity: 0.8;">{{ sub.time_taken }}</td>
-                            <td style="font-size: 12px; opacity: 0.65;">{{ sub.completed_at|date:"M d, H:i" }}</td>
-                            <td style="text-align: right; white-space: nowrap;">
-                                <a href="{% url 'quiz_attempt_detail' sub.id %}" class="zh-btn zh-btn-ink zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px;" target="_blank">
-                                    Review Answers ↗
-                                </a>
-                                <form method="POST" action="{% url 'portal_submission_delete' sub.id %}" style="display: inline;" onsubmit="return confirm('Delete this assessment record?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="padding: 0 10px; height: 30px; font-size: 8.5px; color: var(--clay); border-color: var(--clay);">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="8" style="text-align: center; padding: 48px; color: rgba(30,33,29,0.6);">
-                                No submission logs recorded yet.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- TAB 6: INBOUND INQUIRIES -->
-        <!-- ============================================================== -->
-        <div id="tab-inquiries" class="studio-tab-panel">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px;">
-                <h3 style="margin: 0; font-size: 22px;">Inbound Scholar <em>Transmissions.</em></h3>
-                <span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6;">{{ inquiries|length }} Messages</span>
-            </div>
-
-            <div class="zh-card-light" style="padding: 0; overflow-x: auto;">
-                <table class="zh-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 60px;">ID</th>
-                            <th>Scholar</th>
-                            <th>Subject</th>
-                            <th>Message</th>
-                            <th>Received</th>
-                            <th style="text-align: right;">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for inq in inquiries %}
-                        <tr>
-                            <td class="zh-rank-num">#{{ inq.id }}</td>
-                            <td><strong>@{{ inq.user.username|default:"Anonymous" }}</strong></td>
-                            <td><strong>{{ inq.subject }}</strong></td>
-                            <td style="max-width: 400px; font-size: 13.5px; opacity: 0.85;">{{ inq.message }}</td>
-                            <td style="font-size: 12.5px; opacity: 0.65;">{{ inq.created_at|date:"M d, Y • H:i" }}</td>
-                            <td style="text-align: right;">
-                                <form method="POST" action="{% url 'portal_inquiry_delete' inq.id %}" onsubmit="return confirm('Archive and dismiss inquiry?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="zh-btn zh-btn-outline zh-btn-sm" style="color: var(--clay); border-color: var(--clay); padding: 0 10px; height: 30px; font-size: 8.5px;">
-                                        Dismiss
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 48px; color: rgba(30,33,29,0.6);">
-                                No inbound inquiries pending review.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
     </div>
-</section>
+</div>
 
 <!-- ============================================================== -->
-<!-- MODAL: ADD QUIZ -->
+<!-- LIGHT MODAL: ADD QUIZ                                          -->
 <!-- ============================================================== -->
 <div id="quizModal" class="portal-modal-overlay">
-    <div class="zh-hero-card portal-modal-box">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px;">
-            <span class="eyebrow light">Curriculum Initializer</span>
-            <button type="button" class="portal-modal-close" onclick="closeModal('quizModal')">×</button>
+    <div class="portal-modal-light">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="margin: 0; font-size: 24px;">Add New Quiz</h3>
+            <button type="button" onclick="closeModal('quizModal')" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--ink);">×</button>
         </div>
-        <h2 style="color: #ffffff; font-size: 28px; margin: 0 0 16px;">Create <em>Curriculum.</em></h2>
 
-        <form method="POST" action="{% url 'portal_quiz_create' %}" id="quizCreateForm" novalidate>
+        <form method="POST" action="{% url 'portal_quiz_create' %}" id="quizCreateForm">
             {% csrf_token %}
             <div style="margin-bottom: 18px;">
-                <label class="zh-label light" for="quizTitle">Assessment Title *</label>
-                <input type="text" name="title" id="quizTitle" class="zh-input" placeholder="e.g. Advanced Distributed Systems" required>
+                <label class="zh-label" for="quizTitle">Quiz Name *</label>
+                <input type="text" name="title" id="quizTitle" class="zh-input" placeholder="e.g. Python Basics" required>
             </div>
 
             <div style="margin-bottom: 18px;">
-                <label class="zh-label light" for="quizCategory">Category Discipline *</label>
+                <label class="zh-label" for="quizCategory">Select Category *</label>
                 <select name="category" id="quizCategory" class="zh-select" required>
                     {% for cat in categories %}
                     <option value="{{ cat.id }}">{{ cat.name }}</option>
@@ -495,34 +569,33 @@
             </div>
 
             <div style="margin-bottom: 24px;">
-                <label class="zh-label light" for="quizDesc">Curriculum Syllabus Description</label>
-                <textarea name="description" id="quizDesc" class="zh-textarea" rows="3" placeholder="Overview of architectural competencies evaluated..."></textarea>
+                <label class="zh-label" for="quizDesc">Short Description</label>
+                <textarea name="description" id="quizDesc" class="zh-textarea" rows="3" placeholder="What is this quiz about?"></textarea>
             </div>
 
-            <div style="display: flex; gap: 12px; justify-content: flex-end;">
-                <button type="button" class="zh-btn zh-btn-ghost zh-btn-sm" onclick="closeModal('quizModal')">Cancel</button>
-                <button type="submit" class="zh-btn zh-btn-primary zh-btn-sm">Initialize Quiz <span class="zh-btn-arrow">→</span></button>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+                <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="closeModal('quizModal')">Cancel</button>
+                <button type="submit" class="zh-btn zh-btn-clay zh-btn-sm">Create Quiz →</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- ============================================================== -->
-<!-- MODAL: ADD QUESTION (ATOMIC WITH 4 CHOICES) -->
+<!-- LIGHT MODAL: ADD QUESTION                                      -->
 <!-- ============================================================== -->
 <div id="questionModal" class="portal-modal-overlay">
-    <div class="zh-hero-card portal-modal-box" style="max-width: 620px;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;">
-            <span class="eyebrow light">Item Calibration Studio</span>
-            <button type="button" class="portal-modal-close" onclick="closeModal('questionModal')">×</button>
+    <div class="portal-modal-light" style="max-width: 620px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="margin: 0; font-size: 24px;">Add New Question</h3>
+            <button type="button" onclick="closeModal('questionModal')" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--ink);">×</button>
         </div>
-        <h2 style="color: #ffffff; font-size: 28px; margin: 0 0 16px;">Calibrate <em>Problem.</em></h2>
 
         <form method="POST" action="{% url 'portal_question_create' %}" id="questionCreateForm">
             {% csrf_token %}
             <div class="zh-form-row-weighted" style="margin-bottom: 16px;">
                 <div>
-                    <label class="zh-label light" for="qQuizSelect">Assign to Curriculum *</label>
+                    <label class="zh-label" for="qQuizSelect">Select Quiz *</label>
                     <select name="quiz" id="qQuizSelect" class="zh-select" required>
                         {% for quiz in quizzes %}
                         <option value="{{ quiz.id }}">{{ quiz.title }} ({{ quiz.category.name }})</option>
@@ -530,7 +603,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="zh-label light" for="qDifficulty">Difficulty</label>
+                    <label class="zh-label" for="qDifficulty">Difficulty</label>
                     <select name="difficulty" id="qDifficulty" class="zh-select">
                         <option value="easy">Easy</option>
                         <option value="medium">Medium</option>
@@ -540,229 +613,208 @@
             </div>
 
             <div style="margin-bottom: 18px;">
-                <label class="zh-label light" for="qText">Problem Statement *</label>
-                <textarea name="text" id="qText" class="zh-textarea" rows="2" placeholder="Formulate the assessment question..." required></textarea>
+                <label class="zh-label" for="qText">Question Text *</label>
+                <textarea name="text" id="qText" class="zh-textarea" rows="2" placeholder="Write your question here..." required></textarea>
             </div>
 
             <div style="margin-bottom: 14px;">
-                <span class="zh-label light" style="margin-bottom: 10px;">Choices & Verified Answer Key (Select Radio for Correct):</span>
+                <span class="zh-label" style="margin-bottom: 10px;">Answer Options (Pick the circle next to the correct answer):</span>
                 
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <input type="radio" name="correct_choice" value="a" checked id="correct_a" style="cursor: pointer; accent-color: var(--ochre);">
-                        <label for="correct_a" style="color: #ffffff; font-size: 12px; font-weight: 600; width: 20px;">A</label>
-                        <input type="text" name="choice_a" class="zh-input" placeholder="Choice A statement *" required style="flex: 1;">
+                        <input type="radio" name="correct_choice" value="a" checked id="correct_a" style="cursor: pointer; accent-color: var(--olive); width: 16px; height: 16px;">
+                        <label for="correct_a" style="font-size: 13px; font-weight: 600; width: 20px;">A</label>
+                        <input type="text" name="choice_a" class="zh-input" placeholder="Option A *" required style="flex: 1;">
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <input type="radio" name="correct_choice" value="b" id="correct_b" style="cursor: pointer; accent-color: var(--ochre);">
-                        <label for="correct_b" style="color: #ffffff; font-size: 12px; font-weight: 600; width: 20px;">B</label>
-                        <input type="text" name="choice_b" class="zh-input" placeholder="Choice B statement *" required style="flex: 1;">
+                        <input type="radio" name="correct_choice" value="b" id="correct_b" style="cursor: pointer; accent-color: var(--olive); width: 16px; height: 16px;">
+                        <label for="correct_b" style="font-size: 13px; font-weight: 600; width: 20px;">B</label>
+                        <input type="text" name="choice_b" class="zh-input" placeholder="Option B *" required style="flex: 1;">
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <input type="radio" name="correct_choice" value="c" id="correct_c" style="cursor: pointer; accent-color: var(--ochre);">
-                        <label for="correct_c" style="color: #ffffff; font-size: 12px; font-weight: 600; width: 20px;">C</label>
-                        <input type="text" name="choice_c" class="zh-input" placeholder="Choice C statement" style="flex: 1;">
+                        <input type="radio" name="correct_choice" value="c" id="correct_c" style="cursor: pointer; accent-color: var(--olive); width: 16px; height: 16px;">
+                        <label for="correct_c" style="font-size: 13px; font-weight: 600; width: 20px;">C</label>
+                        <input type="text" name="choice_c" class="zh-input" placeholder="Option C" style="flex: 1;">
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <input type="radio" name="correct_choice" value="d" id="correct_d" style="cursor: pointer; accent-color: var(--ochre);">
-                        <label for="correct_d" style="color: #ffffff; font-size: 12px; font-weight: 600; width: 20px;">D</label>
-                        <input type="text" name="choice_d" class="zh-input" placeholder="Choice D statement" style="flex: 1;">
+                        <input type="radio" name="correct_choice" value="d" id="correct_d" style="cursor: pointer; accent-color: var(--olive); width: 16px; height: 16px;">
+                        <label for="correct_d" style="font-size: 13px; font-weight: 600; width: 20px;">D</label>
+                        <input type="text" name="choice_d" class="zh-input" placeholder="Option D" style="flex: 1;">
                     </div>
                 </div>
             </div>
 
-            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 22px;">
-                <button type="button" class="zh-btn zh-btn-ghost zh-btn-sm" onclick="closeModal('questionModal')">Cancel</button>
-                <button type="submit" class="zh-btn zh-btn-primary zh-btn-sm">Save Calibrated Problem <span class="zh-btn-arrow">→</span></button>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap;">
+                <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="closeModal('questionModal')">Cancel</button>
+                <button type="submit" class="zh-btn zh-btn-clay zh-btn-sm">Save Question →</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- ============================================================== -->
-<!-- MODAL: ADD CATEGORY -->
+<!-- LIGHT MODAL: ADD CATEGORY                                      -->
 <!-- ============================================================== -->
 <div id="categoryModal" class="portal-modal-overlay">
-    <div class="zh-hero-card portal-modal-box" style="max-width: 440px;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;">
-            <span class="eyebrow light">Taxonomy Registry</span>
-            <button type="button" class="portal-modal-close" onclick="closeModal('categoryModal')">×</button>
+    <div class="portal-modal-light" style="max-width: 440px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="margin: 0; font-size: 24px;">Add New Category</h3>
+            <button type="button" onclick="closeModal('categoryModal')" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--ink);">×</button>
         </div>
-        <h2 style="color: #ffffff; font-size: 26px; margin: 0 0 16px;">New <em>Discipline.</em></h2>
 
         <form method="POST" action="{% url 'portal_category_create' %}">
             {% csrf_token %}
             <div style="margin-bottom: 22px;">
-                <label class="zh-label light" for="catName">Category Designation *</label>
-                <input type="text" name="name" id="catName" class="zh-input" placeholder="e.g. Distributed Computing" required>
+                <label class="zh-label" for="catName">Category Name *</label>
+                <input type="text" name="name" id="catName" class="zh-input" placeholder="e.g. Web Development" required>
             </div>
 
-            <div style="display: flex; gap: 12px; justify-content: flex-end;">
-                <button type="button" class="zh-btn zh-btn-ghost zh-btn-sm" onclick="closeModal('categoryModal')">Cancel</button>
-                <button type="submit" class="zh-btn zh-btn-primary zh-btn-sm">Register Category <span class="zh-btn-arrow">→</span></button>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+                <button type="button" class="zh-btn zh-btn-outline zh-btn-sm" onclick="closeModal('categoryModal')">Cancel</button>
+                <button type="submit" class="zh-btn zh-btn-clay zh-btn-sm">Save Category →</button>
             </div>
         </form>
     </div>
 </div>
 
-<style>
-    /* Administrative Studio Architectural Tabs */
-    .studio-tab-btn {
-        background: none;
-        border: none;
-        border-bottom: 2px solid transparent;
-        padding: 12px 18px;
-        font-family: var(--sans);
-        font-size: 13px;
-        font-weight: 500;
-        color: rgba(30, 33, 29, 0.6);
-        cursor: pointer;
-        transition: all 0.2s ease;
-        white-space: nowrap;
-    }
-    .studio-tab-btn em {
-        font-family: var(--serif);
-        font-style: italic;
-        margin-right: 4px;
-        opacity: 0.7;
-    }
-    .studio-tab-btn:hover {
-        color: var(--ink);
-    }
-    .studio-tab-btn.active {
-        color: var(--ink);
-        border-bottom-color: var(--ink);
-        font-weight: 600;
-    }
-    .studio-tab-panel {
-        display: none;
-    }
-    .studio-tab-panel.active {
-        display: block;
-        animation: fadeIn 0.25s ease;
-    }
-
-    /* Modals */
-    .portal-modal-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(30, 33, 29, 0.85);
-        backdrop-filter: blur(8px);
-        z-index: 9999;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-    .portal-modal-overlay.open {
-        display: flex;
-    }
-    .portal-modal-box {
-        max-width: 520px;
-        width: 100%;
-        border-radius: 4px;
-        padding: clamp(24px, 3.5vw, 36px);
-        max-height: 90vh;
-        overflow-y: auto;
-    }
-    .portal-modal-close {
-        background: none;
-        border: none;
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 26px;
-        line-height: 1;
-        cursor: pointer;
-        transition: color 0.2s ease;
-    }
-    .portal-modal-close:hover {
-        color: #ffffff;
-    }
-</style>
-
 <script>
-    // Tab Controller
+    const TAB_TITLES = {
+        'tab-overview': 'Live Overview',
+        'tab-quizzes': 'Manage Quizzes',
+        'tab-questions': 'Manage Questions',
+        'tab-categories': 'Manage Categories',
+        'tab-users': 'Manage Users',
+        'tab-results': 'All Quiz Results',
+        'tab-messages': 'User Messages',
+    };
+
+    function switchTab(targetId) {
+        const btns = document.querySelectorAll('.portal-nav-btn');
+        const panels = document.querySelectorAll('.portal-tab-panel');
+        const titleEl = document.getElementById('portalPageTitle');
+
+        btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === targetId));
+        panels.forEach(p => p.classList.toggle('active', p.id === targetId));
+        if (titleEl && TAB_TITLES[targetId]) {
+            titleEl.textContent = TAB_TITLES[targetId];
+        }
+        togglePortalSidebar(false);
+    }
+
+    function togglePortalSidebar(open) {
+        const sidebar = document.getElementById('portalSidebar');
+        const backdrop = document.getElementById('portalBackdrop');
+        if (sidebar) sidebar.classList.toggle('open', open);
+        if (backdrop) backdrop.classList.toggle('open', open);
+    }
+
     (function () {
-        const tabBtns = document.querySelectorAll('.studio-tab-btn');
-        const panels = document.querySelectorAll('.studio-tab-panel');
-
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const targetId = btn.getAttribute('data-tab');
-                tabBtns.forEach(b => b.classList.remove('active'));
-                panels.forEach(p => p.classList.remove('active'));
-
-                btn.classList.add('active');
-                const activePanel = document.getElementById(targetId);
-                if (activePanel) activePanel.classList.add('active');
-            });
+        document.querySelectorAll('.portal-nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
-        // Instant Filter for Quizzes
+        // Search filters
         const quizSearch = document.getElementById('quizSearchInput');
         if (quizSearch) {
             quizSearch.addEventListener('input', function () {
-                const query = this.value.toLowerCase().trim();
+                const q = this.value.toLowerCase().trim();
                 document.querySelectorAll('#quizTable tbody .quiz-row').forEach(row => {
-                    const text = row.textContent.toLowerCase();
-                    row.style.display = text.includes(query) ? '' : 'none';
+                    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
                 });
             });
         }
 
-        // Instant Filter for Questions
         const qSearch = document.getElementById('questionSearchInput');
         const qDiff = document.getElementById('questionDifficultyFilter');
         function filterQuestions() {
-            const query = qSearch ? qSearch.value.toLowerCase().trim() : '';
+            const q = qSearch ? qSearch.value.toLowerCase().trim() : '';
             const diff = qDiff ? qDiff.value.toLowerCase() : '';
             document.querySelectorAll('#questionTable tbody .question-row').forEach(row => {
-                const text = row.textContent.toLowerCase();
-                const rowDiff = row.getAttribute('data-difficulty');
-                const matchText = !query || text.includes(query);
-                const matchDiff = !diff || rowDiff === diff;
+                const matchText = !q || row.textContent.toLowerCase().includes(q);
+                const matchDiff = !diff || row.getAttribute('data-difficulty') === diff;
                 row.style.display = (matchText && matchDiff) ? '' : 'none';
             });
         }
         if (qSearch) qSearch.addEventListener('input', filterQuestions);
         if (qDiff) qDiff.addEventListener('change', filterQuestions);
 
-        // Instant Filter for Scholars
         const scholarSearch = document.getElementById('scholarSearchInput');
         if (scholarSearch) {
             scholarSearch.addEventListener('input', function () {
-                const query = this.value.toLowerCase().trim();
+                const q = this.value.toLowerCase().trim();
                 document.querySelectorAll('#scholarTable tbody .scholar-row').forEach(row => {
-                    const text = row.textContent.toLowerCase();
-                    row.style.display = text.includes(query) ? '' : 'none';
+                    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
                 });
             });
         }
 
-        // Real-Time Telemetry Background Polling (Every 12 seconds)
-        setInterval(() => {
+        // Real-Time Polling (Every 6 seconds)
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        }
+
+        function refreshTelemetry() {
             fetch("{% url 'portal_api_telemetry' %}")
                 .then(r => r.json())
                 .then(data => {
-                    if (data && data.metrics) {
-                        const m = data.metrics;
-                        const elU = document.getElementById('kpi_users');
-                        const elQ = document.getElementById('kpi_quizzes');
-                        const elQt = document.getElementById('kpi_questions');
-                        const elS = document.getElementById('kpi_submissions');
-                        if (elU) elU.textContent = m.total_users;
-                        if (elQ) elQ.textContent = m.total_quizzes;
-                        if (elQt) elQt.textContent = m.total_questions;
-                        if (elS) elS.textContent = m.total_submissions;
+                    if (!data || !data.metrics) return;
+                    const m = data.metrics;
+                    const map = {
+                        'kpi_users': m.total_users,
+                        'kpi_quizzes': m.total_quizzes,
+                        'kpi_questions': m.total_questions,
+                        'kpi_categories': m.total_categories,
+                        'kpi_submissions': m.total_submissions,
+                        'nav_count_users': m.total_users,
+                        'nav_count_quizzes': m.total_quizzes,
+                        'nav_count_questions': m.total_questions,
+                        'nav_count_categories': m.total_categories,
+                        'nav_count_submissions': m.total_submissions,
+                        'nav_count_inquiries': m.pending_inquiries,
+                    };
+                    Object.keys(map).forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && map[id] !== undefined) el.textContent = map[id];
+                    });
+
+                    // Update live overview recent attempts table
+                    const tbody = document.getElementById('liveOverviewSubmissionsBody');
+                    if (tbody && Array.isArray(data.recent_submissions)) {
+                        if (data.recent_submissions.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 36px; opacity: 0.6;">No quiz attempts yet.</td></tr>';
+                        } else {
+                            tbody.innerHTML = data.recent_submissions.map(sub => {
+                                const accColor = sub.accuracy >= 70 ? 'var(--olive)' : (sub.accuracy >= 40 ? 'var(--ochre)' : 'var(--clay)');
+                                return `<tr>
+                                    <td><strong>@${escapeHtml(sub.username)}</strong></td>
+                                    <td>${escapeHtml(sub.quiz_title)}</td>
+                                    <td><strong>${sub.score} / ${sub.total_questions}</strong></td>
+                                    <td><span style="font-weight: 600; color: ${accColor};">${sub.accuracy}%</span></td>
+                                    <td>${escapeHtml(sub.time_taken)}</td>
+                                    <td style="font-size: 13px; opacity: 0.7;">${escapeHtml(sub.completed_at)}</td>
+                                    <td style="text-align: right;">
+                                        <a href="/quiz/attempt/${sub.id}" class="zh-btn zh-btn-outline zh-btn-sm" target="_blank">View Answers ↗</a>
+                                    </td>
+                                </tr>`;
+                            }).join('');
+                        }
+                    }
+
+                    const syncEl = document.getElementById('lastSyncedLabel');
+                    if (syncEl) {
+                        const now = new Date();
+                        syncEl.textContent = 'Live • Updated at ' + now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
                     }
                 })
                 .catch(() => {});
-        }, 12000);
+        }
+
+        setInterval(refreshTelemetry, 6000);
     })();
 
-    // Modal Helpers
     function openModal(id) {
         const modal = document.getElementById(id);
         if (modal) modal.classList.add('open');

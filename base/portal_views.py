@@ -392,14 +392,25 @@ def portal_api_telemetry(request):
     total_users = User.objects.count()
     total_quizzes = Quiz.objects.count()
     total_questions = Question.objects.count()
+    total_categories = Category.objects.count()
     total_submissions = UserScore.objects.count()
     pending_inquiries = ContactMessage.objects.count()
 
-    latest_subs = list(
-        UserScore.objects.select_related('user', 'quiz')
-        .order_by('-completed_at')[:5]
-        .values('id', 'user__username', 'quiz__title', 'score', 'total_questions', 'completed_at')
-    )
+    latest_qs = UserScore.objects.select_related('user', 'quiz').order_by('-completed_at')[:8]
+    latest_subs = []
+    for sub in latest_qs:
+        total_q = sub.total_questions or 10
+        acc = round((sub.score / total_q) * 100) if total_q else 0
+        latest_subs.append({
+            'id': sub.id,
+            'username': sub.user.username,
+            'quiz_title': sub.quiz.title,
+            'score': sub.score,
+            'total_questions': total_q,
+            'accuracy': acc,
+            'time_taken': str(sub.time_taken).split('.')[0],
+            'completed_at': sub.completed_at.strftime('%b %d, %H:%M'),
+        })
 
     data = {
         'status': 'success',
@@ -407,6 +418,7 @@ def portal_api_telemetry(request):
             'total_users': total_users,
             'total_quizzes': total_quizzes,
             'total_questions': total_questions,
+            'total_categories': total_categories,
             'total_submissions': total_submissions,
             'pending_inquiries': pending_inquiries,
         },
